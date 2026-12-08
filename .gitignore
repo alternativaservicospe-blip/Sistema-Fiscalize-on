@@ -1,0 +1,15 @@
+node_modules
+dist
+.impeccable/config.local.json
+.impeccable/questions
+.impeccable/review
+*.local
+
+# dados reais copiados do sistema integrado (nomes, endereços): só local
+dados-sistema-integrado/
+.env.local
+
+tsconfig.tsbuildinfo
+
+# exportações do Supabase com anotações reais e esquema interno: só local
+estrutura fiscalize on/*.csv
