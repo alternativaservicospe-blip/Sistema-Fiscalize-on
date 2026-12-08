@@ -1,106 +1,164 @@
-import { Check, ChevronDown, ChevronRight, Plus, Search, X } from 'lucide-react'
-import { useState, type KeyboardEvent } from 'react'
-import { capaDoSegmento } from '../campo/comum'
+import {
+  BedDouble,
+  Briefcase,
+  Building2,
+  Car,
+  Check,
+  Dumbbell,
+  Factory,
+  GraduationCap,
+  HardHat,
+  HeartPulse,
+  Landmark,
+  Leaf,
+  Plus,
+  Scissors,
+  Search,
+  ShoppingBag,
+  Tractor,
+  Truck,
+  UtensilsCrossed,
+  X,
+  type LucideIcon,
+} from 'lucide-react'
+import { useState } from 'react'
 import { AREAS, areaDoSegmento, combina } from '../data/segmentos'
 
+const ICONES: Record<string, LucideIcon> = {
+  comercio: ShoppingBag,
+  alimentacao: UtensilsCrossed,
+  saude: HeartPulse,
+  industria: Factory,
+  construcao: HardHat,
+  transporte: Truck,
+  servicos: Briefcase,
+  educacao: GraduationCap,
+  hotelaria: BedDouble,
+  beleza: Scissors,
+  automotivo: Car,
+  agropecuaria: Tractor,
+  financeiro: Landmark,
+  esporte: Dumbbell,
+  meio_ambiente: Leaf,
+  condominios: Building2,
+}
+
 /**
- * Escolha dos segmentos da empresa: as áreas do catálogo com os seus tipos de estabelecimento,
- * busca sem acento e a opção de criar um segmento que não está na lista.
+ * Escolha dos segmentos da empresa numa tela só: as 16 áreas como abas, os tipos da área aberta
+ * logo abaixo e uma busca que procura em todas e oferece criar o segmento quando ele não existe.
  */
 export function SeletorSegmentos({ valor, mudar }: { valor: string[]; mudar: (v: string[]) => void }) {
   const [busca, setBusca] = useState('')
-  const [abertas, setAbertas] = useState<string[]>(() => [...new Set(valor.map((s) => areaDoSegmento(s)?.id).filter((x): x is string => !!x))])
-  const [novo, setNovo] = useState('')
+  const [area, setArea] = useState(() => areaDoSegmento(valor[0] ?? '')?.id ?? AREAS[0].id)
   const alternar = (s: string) => mudar(valor.includes(s) ? valor.filter((x) => x !== s) : [...valor, s])
-  const abrir = (id: string) => setAbertas((a) => (a.includes(id) ? a.filter((x) => x !== id) : [...a, id]))
+
+  const termo = busca.trim().replace(/\s+/g, ' ').slice(0, 80)
+  const achados = termo ? AREAS.flatMap((a) => a.segmentos.filter((s) => combina(s, termo)).map((s) => ({ s, area: a }))) : []
+  // um segmento aparece em mais de uma área (ex.: Centros de distribuição): mostra uma vez só
+  const unicos = achados.filter((x, i) => achados.findIndex((y) => y.s === x.s) === i)
+  const exato = termo && (unicos.some((x) => combina(x.s, termo) && combina(termo, x.s)) || valor.some((v) => combina(v, termo) && combina(termo, v)))
+  const aberta = AREAS.find((a) => a.id === area) ?? AREAS[0]
 
   const criar = () => {
-    const nome = novo.trim().replace(/\s+/g, ' ').slice(0, 80)
-    if (!nome) return
-    const existente = AREAS.flatMap((a) => a.segmentos).find((s) => combina(s, nome) && combina(nome, s))
-    const final = existente ?? nome
-    if (!valor.includes(final)) mudar([...valor, final])
-    setNovo('')
+    if (!termo || exato) return
+    mudar([...valor, termo])
+    setBusca('')
   }
-  const enter = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') {
-      e.preventDefault()
-      criar()
-    }
-  }
-
-  const buscando = busca.trim().length > 0
-  const areas = AREAS.map((a) => ({ ...a, achados: a.segmentos.filter((s) => combina(s, busca) || combina(a.nome, busca)) })).filter((a) => a.achados.length)
-  // segmentos criados pela empresa (os nomes antigos continuam ligados a uma área)
-  const fora = valor.filter((s) => !areaDoSegmento(s))
 
   return (
     <div className="sg">
-      {valor.length > 0 && (
-        <ul className="sg-escolhidos" aria-label="Segmentos escolhidos">
+      <div className="sg-topo">
+        <label className="sg-busca">
+          <Search size={15} aria-hidden="true" />
+          <span className="sr-only">Pesquisar ou criar segmento</span>
+          <input
+            value={busca}
+            onChange={(e) => setBusca(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault()
+                if (unicos.length === 1) {
+                  alternar(unicos[0].s)
+                  setBusca('')
+                } else criar()
+              }
+              if (e.key === 'Escape') setBusca('')
+            }}
+            placeholder="Pesquise em todas as áreas: padaria, oficina, hospital…"
+          />
+          {busca && (
+            <button type="button" className="sg-limpar" aria-label="Limpar busca" onClick={() => setBusca('')}>
+              <X size={14} aria-hidden="true" />
+            </button>
+          )}
+        </label>
+        <ul className="sg-escolhidos" aria-label="Segmentos escolhidos" aria-live="polite">
+          {valor.length === 0 && <li className="sg-vazio">Nenhum segmento escolhido</li>}
           {valor.map((s) => (
             <li key={s}>
-              <img src={capaDoSegmento(s)} alt="" loading="lazy" />
               {s}
               <button type="button" aria-label={`Tirar ${s}`} onClick={() => alternar(s)}>
-                <X size={13} aria-hidden="true" />
+                <X size={12} aria-hidden="true" />
               </button>
             </li>
           ))}
         </ul>
+      </div>
+
+      {!termo && (
+        <div className="sg-abas" role="tablist" aria-label="Áreas">
+          {AREAS.map((a) => {
+            const Icone = ICONES[a.id] ?? Briefcase
+            const n = a.segmentos.filter((s) => valor.includes(s)).length
+            return (
+              <button key={a.id} type="button" role="tab" aria-selected={a.id === aberta.id} className="sg-aba" onClick={() => setArea(a.id)}>
+                <Icone size={15} aria-hidden="true" />
+                {a.nome}
+                {n > 0 && <b>{n}</b>}
+              </button>
+            )
+          })}
+        </div>
       )}
 
-      <label className="field sg-busca">
-        <span className="sr-only">Pesquisar segmento</span>
-        <span className="bib-busca-campo">
-          <Search size={15} aria-hidden="true" />
-          <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Pesquisar: padaria, oficina, hospital, construtora…" />
-        </span>
-      </label>
-
-      <ul className="sg-areas">
-        {areas.map((a) => {
-          const aberta = buscando || abertas.includes(a.id)
-          const marcados = a.segmentos.filter((s) => valor.includes(s)).length
-          return (
-            <li key={a.id} className="sg-area">
-              <button type="button" className="sg-area-cab" aria-expanded={aberta} onClick={() => abrir(a.id)}>
-                <img src={capaDoSegmento(a.segmentos[0])} alt="" loading="lazy" />
-                <span>
-                  <strong>{a.nome}</strong>
-                  <small>
-                    {a.segmentos.length} tipos{marcados > 0 && ` · ${marcados} ${marcados === 1 ? 'escolhido' : 'escolhidos'}`}
-                  </small>
-                </span>
-                {aberta ? <ChevronDown size={16} aria-hidden="true" /> : <ChevronRight size={16} aria-hidden="true" />}
-              </button>
-              {aberta && (
-                <div className="ck-chips sg-chips" role="group" aria-label={a.nome}>
-                  {(buscando ? a.achados : a.segmentos).map((s) => (
-                    <button key={s} type="button" className="ck-chip" aria-pressed={valor.includes(s)} onClick={() => alternar(s)}>
-                      {valor.includes(s) && <Check size={12} strokeWidth={3} aria-hidden="true" />}
-                      {s}
-                    </button>
-                  ))}
-                </div>
+      <div className="sg-painel" role={termo ? undefined : 'tabpanel'} aria-label={termo ? `Resultados para ${termo}` : aberta.nome}>
+        {termo ? (
+          <>
+            <p className="sg-legenda">
+              {unicos.length ? `${unicos.length} ${unicos.length === 1 ? 'tipo encontrado' : 'tipos encontrados'}` : `Nenhum tipo com “${termo}” no catálogo.`}
+            </p>
+            <div className="sg-chips">
+              {unicos.map(({ s, area: a }) => (
+                <button key={s} type="button" className="ck-chip" aria-pressed={valor.includes(s)} onClick={() => alternar(s)}>
+                  {valor.includes(s) && <Check size={12} strokeWidth={3} aria-hidden="true" />}
+                  {s}
+                  <small>{a.nome}</small>
+                </button>
+              ))}
+              {!exato && (
+                <button type="button" className="sg-criar" onClick={criar}>
+                  <Plus size={13} aria-hidden="true" />
+                  Criar “{termo}”
+                </button>
               )}
-            </li>
-          )
-        })}
-        {areas.length === 0 && <li className="note">Nenhum segmento com “{busca}”. Crie abaixo.</li>}
-      </ul>
-
-      <div className="sg-novo">
-        <label className="field">
-          Não achou? Crie o seu segmento
-          <input value={novo} onChange={(e) => setNovo(e.target.value)} onKeyDown={enter} placeholder="Ex.: Marinas, Estacionamentos" maxLength={80} />
-        </label>
-        <button type="button" className="btn" disabled={!novo.trim()} onClick={criar}>
-          <Plus size={15} aria-hidden="true" />
-          Adicionar
-        </button>
+            </div>
+          </>
+        ) : (
+          <>
+            <p className="sg-legenda">
+              {aberta.nome} · {aberta.segmentos.length} tipos. Não achou? Escreva na busca e crie o seu.
+            </p>
+            <div className="sg-chips">
+              {aberta.segmentos.map((s) => (
+                <button key={s} type="button" className="ck-chip" aria-pressed={valor.includes(s)} onClick={() => alternar(s)}>
+                  {valor.includes(s) && <Check size={12} strokeWidth={3} aria-hidden="true" />}
+                  {s}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
       </div>
-      {fora.length > 0 && <p className="note">Fora do catálogo: {fora.join(', ')}. Usam o modelo geral e a maquete padrão.</p>}
     </div>
   )
 }
