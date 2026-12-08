@@ -1,0 +1,181 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-26T12:00:00-03:00",
+  "title": "Design System: Fiscalize ON",
+  "extensions": {
+    "colorMeta": {
+      "tag": { "role": "primary", "displayName": "Amarelo Etiqueta", "canonical": "#ffd60a", "tonalRamp": ["oklch(0.22 0.045 95)", "oklch(0.34 0.07 95)", "oklch(0.46 0.095 95)", "oklch(0.58 0.12 95)", "oklch(0.7 0.145 95)", "oklch(0.83 0.172 95)", "oklch(0.885 0.18 96)", "oklch(0.955 0.075 98)"] },
+      "tag-press": { "role": "primary", "displayName": "Amarelo Pressionado", "canonical": "oklch(0.83 0.172 95)", "tonalRamp": ["oklch(0.22 0.045 95)", "oklch(0.34 0.07 95)", "oklch(0.46 0.095 95)", "oklch(0.58 0.12 95)", "oklch(0.7 0.145 95)", "oklch(0.83 0.172 95)", "oklch(0.885 0.18 96)", "oklch(0.955 0.075 98)"] },
+      "tag-soft": { "role": "primary", "displayName": "Amarelo Lavado", "canonical": "oklch(0.955 0.075 98)", "tonalRamp": ["oklch(0.22 0.045 95)", "oklch(0.34 0.07 95)", "oklch(0.46 0.095 95)", "oklch(0.58 0.12 95)", "oklch(0.7 0.145 95)", "oklch(0.83 0.172 95)", "oklch(0.885 0.18 96)", "oklch(0.955 0.075 98)"] },
+      "ink": { "role": "neutral", "displayName": "Tinta", "canonical": "oklch(0.21 0.008 95)", "tonalRamp": ["oklch(0.15 0.006 95)", "oklch(0.21 0.008 95)", "oklch(0.3 0.01 95)", "oklch(0.41 0.01 95)", "oklch(0.53 0.01 95)", "oklch(0.68 0.008 95)", "oklch(0.82 0.006 95)", "oklch(0.95 0.004 95)"] },
+      "ink-2": { "role": "neutral", "displayName": "Tinta 2", "canonical": "oklch(0.41 0.01 95)", "tonalRamp": ["oklch(0.15 0.006 95)", "oklch(0.21 0.008 95)", "oklch(0.3 0.01 95)", "oklch(0.41 0.01 95)", "oklch(0.53 0.01 95)", "oklch(0.68 0.008 95)", "oklch(0.82 0.006 95)", "oklch(0.95 0.004 95)"] },
+      "ink-3": { "role": "neutral", "displayName": "Tinta 3", "canonical": "oklch(0.53 0.01 95)", "tonalRamp": ["oklch(0.15 0.006 95)", "oklch(0.21 0.008 95)", "oklch(0.3 0.01 95)", "oklch(0.41 0.01 95)", "oklch(0.53 0.01 95)", "oklch(0.68 0.008 95)", "oklch(0.82 0.006 95)", "oklch(0.95 0.004 95)"] },
+      "on-ink": { "role": "neutral", "displayName": "Sobre Tinta", "canonical": "#ffffff", "tonalRamp": ["oklch(0.15 0.006 95)", "oklch(0.3 0.01 95)", "oklch(0.45 0.012 98)", "oklch(0.6 0.014 100)", "oklch(0.75 0.016 100)", "oklch(0.87 0.018 100)", "oklch(0.95 0.018 100)", "oklch(0.992 0.016 100)"] },
+      "ground": { "role": "neutral", "displayName": "Papel", "canonical": "oklch(0.985 0.003 250)", "tonalRamp": ["oklch(0.15 0.008 250)", "oklch(0.3 0.008 250)", "oklch(0.45 0.008 250)", "oklch(0.6 0.008 250)", "oklch(0.75 0.008 250)", "oklch(0.875 0.008 250)", "oklch(0.93 0.005 250)", "oklch(0.985 0.003 250)"] },
+      "surface": { "role": "neutral", "displayName": "Superfície", "canonical": "#ffffff", "tonalRamp": ["oklch(0.15 0.008 250)", "oklch(0.3 0.008 250)", "oklch(0.45 0.008 250)", "oklch(0.6 0.008 250)", "oklch(0.75 0.008 250)", "oklch(0.875 0.008 250)", "oklch(0.962 0.004 250)", "oklch(1 0 0)"] },
+      "sunken": { "role": "neutral", "displayName": "Rebaixado", "canonical": "oklch(0.962 0.004 250)", "tonalRamp": ["oklch(0.15 0.008 250)", "oklch(0.3 0.008 250)", "oklch(0.45 0.008 250)", "oklch(0.6 0.008 250)", "oklch(0.75 0.008 250)", "oklch(0.875 0.008 250)", "oklch(0.93 0.005 250)", "oklch(0.962 0.004 250)"] },
+      "line": { "role": "neutral", "displayName": "Fio", "canonical": "oklch(0.875 0.008 250)", "tonalRamp": ["oklch(0.15 0.008 250)", "oklch(0.3 0.008 250)", "oklch(0.45 0.008 250)", "oklch(0.6 0.008 250)", "oklch(0.75 0.008 250)", "oklch(0.875 0.008 250)", "oklch(0.93 0.005 250)", "oklch(0.985 0.003 250)"] },
+      "line-soft": { "role": "neutral", "displayName": "Fio Suave", "canonical": "oklch(0.93 0.005 250)", "tonalRamp": ["oklch(0.15 0.008 250)", "oklch(0.3 0.008 250)", "oklch(0.45 0.008 250)", "oklch(0.6 0.008 250)", "oklch(0.75 0.008 250)", "oklch(0.875 0.008 250)", "oklch(0.93 0.005 250)", "oklch(0.985 0.003 250)"] },
+      "ok": { "role": "tertiary", "displayName": "Verde Conforme", "canonical": "oklch(0.5 0.14 150)", "tonalRamp": ["oklch(0.18 0.05 150)", "oklch(0.29 0.085 150)", "oklch(0.4 0.115 150)", "oklch(0.5 0.14 150)", "oklch(0.62 0.13 150)", "oklch(0.75 0.1 150)", "oklch(0.87 0.07 150)", "oklch(0.95 0.045 150)"] },
+      "ok-soft": { "role": "tertiary", "displayName": "Verde Lavado", "canonical": "oklch(0.95 0.045 150)", "tonalRamp": ["oklch(0.18 0.05 150)", "oklch(0.29 0.085 150)", "oklch(0.4 0.115 150)", "oklch(0.5 0.14 150)", "oklch(0.62 0.13 150)", "oklch(0.75 0.1 150)", "oklch(0.87 0.07 150)", "oklch(0.95 0.045 150)"] },
+      "warn": { "role": "tertiary", "displayName": "Laranja Pendência", "canonical": "oklch(0.6 0.165 52)", "tonalRamp": ["oklch(0.2 0.06 50)", "oklch(0.33 0.1 50)", "oklch(0.47 0.14 50)", "oklch(0.6 0.165 52)", "oklch(0.71 0.14 55)", "oklch(0.81 0.1 60)", "oklch(0.9 0.065 63)", "oklch(0.955 0.04 65)"] },
+      "warn-ink": { "role": "tertiary", "displayName": "Laranja Tinta", "canonical": "oklch(0.47 0.14 50)", "tonalRamp": ["oklch(0.2 0.06 50)", "oklch(0.33 0.1 50)", "oklch(0.47 0.14 50)", "oklch(0.6 0.165 52)", "oklch(0.71 0.14 55)", "oklch(0.81 0.1 60)", "oklch(0.9 0.065 63)", "oklch(0.955 0.04 65)"] },
+      "warn-soft": { "role": "tertiary", "displayName": "Laranja Lavado", "canonical": "oklch(0.955 0.04 65)", "tonalRamp": ["oklch(0.2 0.06 50)", "oklch(0.33 0.1 50)", "oklch(0.47 0.14 50)", "oklch(0.6 0.165 52)", "oklch(0.71 0.14 55)", "oklch(0.81 0.1 60)", "oklch(0.9 0.065 63)", "oklch(0.955 0.04 65)"] },
+      "bad": { "role": "tertiary", "displayName": "Vermelho Vencido", "canonical": "oklch(0.53 0.2 27)", "tonalRamp": ["oklch(0.2 0.075 27)", "oklch(0.31 0.12 27)", "oklch(0.42 0.165 27)", "oklch(0.53 0.2 27)", "oklch(0.65 0.17 27)", "oklch(0.77 0.115 26)", "oklch(0.88 0.065 25)", "oklch(0.955 0.028 25)"] },
+      "bad-soft": { "role": "tertiary", "displayName": "Vermelho Lavado", "canonical": "oklch(0.955 0.028 25)", "tonalRamp": ["oklch(0.2 0.075 27)", "oklch(0.31 0.12 27)", "oklch(0.42 0.165 27)", "oklch(0.53 0.2 27)", "oklch(0.65 0.17 27)", "oklch(0.77 0.115 26)", "oklch(0.88 0.065 25)", "oklch(0.955 0.028 25)"] },
+      "maquete-chao": { "role": "neutral", "displayName": "Maquete: chão", "canonical": "#dfe0db", "tonalRamp": ["oklch(0.15 0.005 110)", "oklch(0.3 0.006 110)", "oklch(0.45 0.007 110)", "oklch(0.6 0.007 110)", "oklch(0.75 0.007 110)", "oklch(0.895 0.007 110)", "oklch(0.94 0.005 110)", "oklch(0.98 0.004 110)"] },
+      "maquete-quadra": { "role": "neutral", "displayName": "Maquete: quadra", "canonical": "#ecece8", "tonalRamp": ["oklch(0.15 0.005 110)", "oklch(0.3 0.006 110)", "oklch(0.45 0.007 110)", "oklch(0.6 0.007 110)", "oklch(0.75 0.007 110)", "oklch(0.895 0.007 110)", "oklch(0.94 0.005 110)", "oklch(0.98 0.004 110)"] },
+      "maquete-parque": { "role": "neutral", "displayName": "Maquete: parque", "canonical": "#e3e8de", "tonalRamp": ["oklch(0.17 0.012 130)", "oklch(0.3 0.016 130)", "oklch(0.45 0.018 130)", "oklch(0.6 0.02 130)", "oklch(0.75 0.02 130)", "oklch(0.86 0.02 130)", "oklch(0.92 0.015 130)", "oklch(0.965 0.01 130)"] },
+      "maquete-predio": { "role": "neutral", "displayName": "Maquete: prédio", "canonical": "#f9f9f6", "tonalRamp": ["oklch(0.15 0.005 110)", "oklch(0.3 0.006 110)", "oklch(0.45 0.007 110)", "oklch(0.6 0.007 110)", "oklch(0.75 0.007 110)", "oklch(0.895 0.007 110)", "oklch(0.94 0.005 110)", "oklch(0.98 0.004 110)"] },
+      "maquete-rio": { "role": "neutral", "displayName": "Maquete: rio", "canonical": "#a9bcc8", "tonalRamp": ["oklch(0.2 0.02 235)", "oklch(0.32 0.028 235)", "oklch(0.45 0.032 235)", "oklch(0.58 0.034 235)", "oklch(0.68 0.032 235)", "oklch(0.78 0.03 235)", "oklch(0.88 0.02 235)", "oklch(0.955 0.01 235)"] },
+      "maquete-arvore": { "role": "neutral", "displayName": "Maquete: árvore", "canonical": "#d3d9cd", "tonalRamp": ["oklch(0.17 0.012 130)", "oklch(0.3 0.016 130)", "oklch(0.45 0.018 130)", "oklch(0.6 0.02 130)", "oklch(0.75 0.02 130)", "oklch(0.86 0.02 130)", "oklch(0.92 0.015 130)", "oklch(0.965 0.01 130)"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Título da página, um por tela. 25px abaixo de 880px." },
+      "headline": { "displayName": "Headline", "purpose": "Título de seção e de contêiner; 21px no cabeçalho da gaveta, 24px no celular do modo campo." },
+      "title": { "displayName": "Title", "purpose": "Subtítulo dentro de gaveta e de cartão." },
+      "body": { "displayName": "Body", "purpose": "Texto corrente e células de tabela; parágrafos de apoio até 68ch." },
+      "numeral": { "displayName": "Numeral", "purpose": "Os quatro números do painel." },
+      "label": { "displayName": "Label", "purpose": "Pílula de situação, em caixa alta. O carimbo." },
+      "mono": { "displayName": "Mono", "purpose": "Horas, distâncias, códigos e valores de gráfico, com algarismos tabulares." }
+    },
+    "shadows": [
+      { "name": "shadow-pop", "value": "0 10px 30px -12px oklch(0.21 0.008 95 / 0.35), 0 2px 6px -2px oklch(0.21 0.008 95 / 0.2)", "purpose": "Só para o que flutua: diálogo, gaveta sobreposta, moldura do celular no modo campo." }
+    ],
+    "motion": [
+      { "name": "ease-out", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Curva única para estados, gaveta e diálogo." },
+      { "name": "estado", "value": "120ms", "purpose": "Troca de fundo em hover e seleção (100ms em linhas de tabela e gráficos)." },
+      { "name": "picote", "value": "220ms steps(2, jump-none)", "purpose": "O furo entra de 2.6x para 1x em dois passos secos; 260ms no furo grande do modo campo." },
+      { "name": "abre", "value": "260ms cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Gaveta de detalhe desliza 16px da direita." },
+      { "name": "sobe", "value": "220ms cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Diálogo sobe 12px." },
+      { "name": "chegou", "value": "600ms cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Check-in novo no feed pisca de amarelo para o fundo." },
+      { "name": "reduzido", "value": "1ms", "purpose": "Com prefers-reduced-motion, toda animação e transição cai para 1ms." }
+    ],
+    "breakpoints": [
+      { "name": "uma-coluna", "value": "1240px" },
+      { "name": "barra-inferior", "value": "880px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Botão primário",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "A única ação primária da tela, como Nova vistoria.",
+      "html": "<button class=\"ds-btn ds-btn-primary\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14M12 5v14\"/></svg>Nova vistoria</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); height: 36px; padding: 0 14px; border: 1px solid var(--ink); border-radius: var(--radius); background: var(--surface); color: var(--ink); font-family: var(--sans); font-size: 14px; font-weight: 650; font-variation-settings: 'wdth' 96; white-space: nowrap; cursor: pointer; transition: background-color 120ms var(--ease-out), translate 90ms var(--ease-out); } .ds-btn:hover { background: var(--tag-soft); } .ds-btn:active { translate: 0 1px; } .ds-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; } .ds-btn-primary { background: var(--ink); color: var(--on-ink); } .ds-btn-primary:hover { background: oklch(0.3 0.01 95); }"
+    },
+    {
+      "name": "Botão neutro",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "Ação secundária; hover em amarelo lavado.",
+      "html": "<button class=\"ds-btn2\">Ver todas</button>",
+      "css": ".ds-btn2 { display: inline-flex; align-items: center; gap: var(--s2); height: 36px; padding: 0 14px; border: 1px solid var(--ink); border-radius: var(--radius); background: var(--surface); color: var(--ink); font-family: var(--sans); font-size: 14px; font-weight: 650; cursor: pointer; transition: background-color 120ms var(--ease-out), translate 90ms var(--ease-out); } .ds-btn2:hover { background: var(--tag-soft); } .ds-btn2:active { translate: 0 1px; } .ds-btn2:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }"
+    },
+    {
+      "name": "Botão etiqueta (campo)",
+      "kind": "button",
+      "refersTo": "button-tag",
+      "description": "O ato de campo: check-in. Versão grande, de largura total.",
+      "html": "<button class=\"ds-btn-tag\">Fazer check-in</button>",
+      "css": ".ds-btn-tag { display: inline-flex; align-items: center; justify-content: center; width: 100%; max-width: 360px; height: 56px; border: 1px solid var(--ink); border-radius: var(--radius); background: var(--tag); color: var(--ink); font-family: var(--sans); font-size: 17px; font-weight: 750; cursor: pointer; transition: background-color 120ms var(--ease-out), translate 90ms var(--ease-out); } .ds-btn-tag:hover { background: var(--tag-press); } .ds-btn-tag:active { translate: 0 1px; } .ds-btn-tag:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }"
+    },
+    {
+      "name": "Chave segmentada",
+      "kind": "custom",
+      "refersTo": "seg",
+      "description": "Alterna 2D/3D e filtra por situação; selecionada inverte para preto com texto amarelo.",
+      "html": "<div class=\"ds-seg\" role=\"group\"><button aria-pressed=\"false\">2D</button><button aria-pressed=\"true\">3D</button></div>",
+      "css": ".ds-seg { display: inline-flex; padding: 2px; border: 1px solid var(--ink); border-radius: var(--radius); background: var(--surface); } .ds-seg button { height: 30px; min-width: 44px; padding: 0 12px; border: 0; border-radius: 4px; background: transparent; color: var(--ink); font-family: var(--sans); font-size: 13px; font-weight: 700; cursor: pointer; transition: background-color 120ms var(--ease-out); } .ds-seg button:hover { background: var(--tag-soft); } .ds-seg button[aria-pressed='true'] { background: var(--ink); color: var(--tag); } .ds-seg button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }"
+    },
+    {
+      "name": "Pílula de situação",
+      "kind": "chip",
+      "refersTo": "pill",
+      "description": "Situação da vistoria: sempre ícone + texto, nunca só cor.",
+      "html": "<span class=\"ds-pills\"><span class=\"ds-pill ds-pill-ok\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/></svg>Concluída</span><span class=\"ds-pill ds-pill-tag\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 4l14 8-14 8z\"/></svg>Em andamento</span><span class=\"ds-pill ds-pill-bad\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 3 2 20h20zM12 10v4M12 17h.01\"/></svg>Atrasada</span><span class=\"ds-pill ds-pill-neutra\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/></svg>Agendada</span><span class=\"ds-pill ds-pill-warn\">Pendência</span></span>",
+      "css": ".ds-pills { display: inline-flex; flex-wrap: wrap; gap: 8px; } .ds-pill { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 9px; border: 1px solid transparent; border-radius: 4px; font-family: var(--sans); font-size: 11.5px; font-weight: 750; font-variation-settings: 'wdth' 88; letter-spacing: 0.03em; text-transform: uppercase; white-space: nowrap; color: var(--ink); } .ds-pill-ok { background: var(--ok); color: #fff; } .ds-pill-tag { background: var(--tag); border-color: var(--ink); } .ds-pill-bad { background: var(--bad); color: #fff; } .ds-pill-neutra { background: var(--surface); border-color: var(--ink-3); color: var(--ink-2); } .ds-pill-warn { background: var(--warn-soft); border-color: var(--warn); color: var(--warn-ink); }"
+    },
+    {
+      "name": "Tira picotada",
+      "kind": "custom",
+      "refersTo": "punch",
+      "description": "A assinatura: doze meses, um furo por vistoria feita; célula vermelha para mês vencido; mês corrente invertido.",
+      "html": "<span class=\"ds-punch\" role=\"img\" aria-label=\"9 de 12 meses vistoriados; vencido em MAI\"><span class=\"ds-cell ds-feita\"><abbr>JAN</abbr><i></i></span><span class=\"ds-cell ds-feita\"><abbr>FEV</abbr><i></i></span><span class=\"ds-cell ds-feita\"><abbr>MAR</abbr><i></i></span><span class=\"ds-cell ds-feita\"><abbr>ABR</abbr><i></i></span><span class=\"ds-cell ds-vencida\"><abbr>MAI</abbr><i></i></span><span class=\"ds-cell ds-feita\"><abbr>JUN</abbr><i></i></span><span class=\"ds-cell ds-feita\"><abbr>JUL</abbr><i></i></span><span class=\"ds-cell\"><abbr>AGO</abbr><i></i></span><span class=\"ds-cell ds-feita\"><abbr>SET</abbr><i></i></span><span class=\"ds-cell ds-feita\"><abbr>OUT</abbr><i></i></span><span class=\"ds-cell ds-feita ds-atual ds-novo\"><abbr>NOV</abbr><i></i></span><span class=\"ds-cell ds-futura\"><abbr>DEZ</abbr><i></i></span></span>",
+      "css": ".ds-punch { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 26px; padding-left: 16px; border: 1px solid var(--ink); border-radius: 5px; background: var(--tag); color: var(--ink); position: relative; overflow: hidden; font-family: var(--sans); } .ds-punch::before { content: ''; position: absolute; left: 5px; top: 50%; width: 6px; height: 6px; translate: 0 -50%; border: 1px solid var(--ink); border-radius: 50%; background: var(--surface); } .ds-cell { display: grid; grid-template-rows: 13px 17px; justify-items: center; align-items: center; border-left: 1px solid var(--ink); } .ds-cell abbr { width: 100%; border-bottom: 1px solid var(--ink); font-size: 9.5px; font-weight: 750; line-height: 12px; text-align: center; text-decoration: none; font-variation-settings: 'wdth' 78; letter-spacing: 0.01em; } .ds-cell i { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--ink); background: var(--surface); } .ds-feita i { background: var(--ink); } .ds-futura i { border-style: dotted; background: transparent; } .ds-vencida { background: var(--bad); color: #fff; } .ds-vencida i { border-color: #fff; background: transparent; } .ds-atual abbr { background: var(--ink); color: var(--tag); } .ds-punch:hover .ds-novo i { animation: ds-picote 220ms steps(2, jump-none) both; } @keyframes ds-picote { from { scale: 2.6; background: var(--surface); } to { scale: 1; background: var(--ink); } }"
+    },
+    {
+      "name": "Item do trilho",
+      "kind": "nav",
+      "refersTo": "nav-item",
+      "description": "Navegação sobre a faixa amarela; ativo é pílula preta com texto amarelo.",
+      "html": "<nav class=\"ds-rail\"><a href=\"#\" aria-current=\"page\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"3\" width=\"7\" height=\"9\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"5\" rx=\"1\"/><rect x=\"14\" y=\"12\" width=\"7\" height=\"9\" rx=\"1\"/><rect x=\"3\" y=\"16\" width=\"7\" height=\"5\" rx=\"1\"/></svg>Painel</a><a href=\"#\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 3 2 20h20zM12 10v4M12 17h.01\"/></svg>Ocorrências<span class=\"ds-count\">2</span></a></nav>",
+      "css": ".ds-rail { display: flex; flex-direction: column; gap: 2px; width: 208px; padding: var(--s4) var(--s3); background: var(--tag); border-right: 1px solid var(--ink); font-family: var(--sans); } .ds-rail a { display: flex; align-items: center; gap: var(--s3); height: 40px; padding: 0 var(--s3); border-radius: var(--radius); color: var(--ink); text-decoration: none; font-size: 15px; font-weight: 650; font-variation-settings: 'wdth' 92; transition: background-color 120ms var(--ease-out); } .ds-rail a:hover { background: oklch(0.21 0.008 95 / 0.1); } .ds-rail a[aria-current='page'] { background: var(--ink); color: var(--tag); } .ds-rail a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; } .ds-count { margin-left: auto; min-width: 22px; padding: 1px 6px; border-radius: 99px; background: var(--ink); color: var(--tag); font-family: var(--mono); font-size: 11.5px; font-weight: 600; text-align: center; }"
+    },
+    {
+      "name": "Campo de busca",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "Campo com fio preto; foco pelo contorno global de 2px.",
+      "html": "<label class=\"ds-search\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.5-3.5\"/></svg><input type=\"search\" placeholder=\"Buscar local, fiscal ou código da vistoria\" aria-label=\"Buscar\"></label>",
+      "css": ".ds-search { position: relative; display: block; width: 360px; max-width: 100%; color: var(--ink); } .ds-search svg { position: absolute; left: 10px; top: 50%; translate: 0 -50%; pointer-events: none; } .ds-search input { width: 100%; height: 36px; padding: 0 var(--s3) 0 34px; border: 1px solid var(--ink); border-radius: var(--radius); background: var(--surface); color: var(--ink); font-family: var(--sans); font-size: 14px; } .ds-search input::placeholder { color: var(--ink-3); } .ds-search input:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }"
+    },
+    {
+      "name": "Folha de números",
+      "kind": "card",
+      "refersTo": "sheet",
+      "description": "O contêiner do sistema: fio preto, canto de 6px, sem sombra. Valores agrupados numa forma única dividida por fios.",
+      "html": "<dl class=\"ds-counts\"><div><dd>5 <small>de 12</small></dd><dt><i class=\"ds-dot ds-dot-ok\"></i>vistorias concluídas</dt></div><div><dd>2</dd><dt><i class=\"ds-dot ds-dot-tag\"></i>fiscais em vistoria</dt></div><div class=\"ds-alert\"><dd>1</dd><dt><i class=\"ds-dot ds-dot-bad\"></i>atrasada</dt></div></dl>",
+      "css": ".ds-counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 400px; max-width: 100%; margin: 0; border: 1px solid var(--ink); border-radius: var(--radius); background: var(--surface); color: var(--ink); overflow: hidden; font-family: var(--sans); } .ds-counts > div { padding: 10px var(--s3) 12px; border-left: 1px solid var(--ink); } .ds-counts > div:first-child { border-left: 0; } .ds-counts dd { margin: 0 0 2px; font-size: 28px; line-height: 1.05; font-weight: 800; font-variation-settings: 'wdth' 86; letter-spacing: -0.02em; } .ds-counts dd small { font-size: 15px; font-weight: 600; color: var(--ink-2); letter-spacing: 0; } .ds-counts dt { display: flex; align-items: center; gap: 6px; font-size: 12.5px; line-height: 1.25; color: var(--ink-2); } .ds-alert dd { color: var(--bad); } .ds-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; } .ds-dot-ok { background: var(--ok); } .ds-dot-tag { background: var(--tag); box-shadow: inset 0 0 0 1px var(--ink); } .ds-dot-bad { background: var(--bad); }"
+    },
+    {
+      "name": "Prova de check-in",
+      "kind": "custom",
+      "refersTo": "sheet",
+      "description": "Hora, distância e precisão carimbadas em mono numa caixa única; valor fora do limite em vermelho.",
+      "html": "<dl class=\"ds-proof\"><div><dt>Check-in</dt><dd>10:05</dd></div><div class=\"ds-bad\"><dt>Distância</dt><dd>340 m</dd></div><div><dt>Precisão</dt><dd>± 8 m</dd></div></dl>",
+      "css": ".ds-proof { display: grid; grid-template-columns: repeat(3, 1fr); width: 360px; max-width: 100%; margin: 0; border: 1px solid var(--ink); border-radius: var(--radius); background: var(--surface); color: var(--ink); overflow: hidden; font-family: var(--sans); } .ds-proof > div { padding: 8px 10px; border-left: 1px solid var(--ink); } .ds-proof > div:first-child { border-left: 0; } .ds-proof dt { font-size: 11.5px; color: var(--ink-2); } .ds-proof dd { margin: 0; font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 16px; font-weight: 600; } .ds-bad dd { color: var(--bad); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Etiqueta de Vistoria",
+    "overview": "O sistema é a etiqueta amarela que o fiscal fura com o alicate para provar que esteve no local. Tudo deriva desse objeto: papel amarelo-etiqueta, tinta preta, furo redondo. A navegação é uma faixa inteira de etiqueta; o conteúdo é papel branco frio com contêineres contornados por um fio preto de 1px; a presença ao longo do ano aparece como uma tira de doze células picotadas. É um produto de operação: denso, tabular, lido de relance por quem acompanha o dia da mesa do escritório, e reduzido a uma mão e poucos toques no modo campo.\n\nA hierarquia vem da tinta, não da sombra. Superfícies são planas; o que separa uma coisa da outra é o fio preto, o fio cinza interno e a inversão preto/amarelo para o que está ativo. As cores de situação (verde, laranja, vermelho) existem apenas para dizer o estado de uma vistoria, sempre acompanhadas de ícone e texto. Horas, distâncias e códigos saem em fonte monoespaçada, porque são a prova. A cidade aparece como maquete branca: quem carrega cor nela são só os locais e os fiscais.",
+    "keyCharacteristics": [
+      "Trilho amarelo (`tag`) com tinta preta; item ativo é uma pílula preta com texto amarelo.",
+      "Contêiner único: fundo branco, fio preto de 1px, canto de 6px, sem sombra.",
+      "A tira picotada de 12 meses é a assinatura e se repete em toda lista de vistorias.",
+      "Archivo com eixo de largura (mais condensada quanto maior o texto) e Azeret Mono para dados de prova.",
+      "Situação sempre com ícone + texto + cor; nunca só cor.",
+      "Movimento seco e curto: o picote entra em dois passos, sem amortecimento."
+    ],
+    "rules": [
+      { "name": "A Regra da Tinta", "body": "Estrutura se desenha com `ink` a 1px. Cinza (`line`, `line-soft`) é só para divisória dentro de um contêiner; a borda externa é sempre preta.", "section": "colors" },
+      { "name": "A Regra da Inversão", "body": "O que está ativo ou selecionado vira preto com texto amarelo: item do trilho, opção da chave, mês corrente na tira, avatar, contador. Sobre um fundo já preto ativo, o contador inverte de novo (amarelo com texto preto).", "section": "colors" },
+      { "name": "A Regra da Situação", "body": "Verde, laranja e vermelho aparecem apenas onde há um estado a comunicar, e sempre com ícone e rótulo escrito.", "section": "colors" },
+      { "name": "A Regra do Carimbo", "body": "Hora, distância e código são sempre Azeret Mono com algarismos tabulares. Nome, título e frase nunca são.", "section": "typography" },
+      { "name": "A Regra da Largura", "body": "Quanto maior o texto, mais estreito o eixo `wdth` (corpo 96, navegação 92, título de seção 90, título de página 88, número 86, marca 84). Peso e largura fazem a hierarquia; não há troca de família.", "section": "typography" },
+      { "name": "A Regra do Papel Plano", "body": "Contêiner em repouso não tem sombra. Se está no fluxo da página, é o fio de 1px que o delimita.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do delimitar todo contêiner com fio de 1px em `ink` e canto de 6px, sobre fundo `surface`.",
+      "Do marcar o estado ativo pela inversão: fundo `ink`, texto `tag`.",
+      "Do escrever hora, distância e código em Azeret Mono com algarismos tabulares.",
+      "Do acompanhar toda cor de situação com ícone e rótulo escrito.",
+      "Do usar a tira picotada sempre que uma lista mostrar o histórico de um local; a versão compacta quando faltar largura.",
+      "Do agrupar valores relacionados em uma forma única dividida por fios, como os quatro números do painel.",
+      "Do usar tracejado ou pontilhado para o que ainda não aconteceu.",
+      "Do manter o texto sobre amarelo sempre em `ink`.",
+      "Do oferecer a mesma informação sem 3D: o mapa plano e a tabela bastam para trabalhar."
+    ],
+    "donts": [
+      "Don't dar sombra a contêiner que está no fluxo da página; `--shadow-pop` é só para o que flutua.",
+      "Don't usar verde, laranja ou vermelho como decoração ou destaque; eles só dizem situação.",
+      "Don't contornar contêiner com cinza; `line` e `line-soft` são divisórias internas.",
+      "Don't colorir a cidade da maquete; só locais e fiscais carregam cor.",
+      "Don't usar caixa alta com espaçamento fora da pílula de situação e das siglas da tira.",
+      "Don't suavizar o picote com curva ou amortecimento; ele entra em dois passos.",
+      "Don't trocar de família para criar hierarquia; use peso e o eixo de largura da Archivo."
+    ]
+  }
+}

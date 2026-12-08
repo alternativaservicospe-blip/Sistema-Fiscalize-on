@@ -1,0 +1,1473 @@
+openapi: 3.1.0
+info:
+  title: Fiscalize ON — API do módulo Fiscal
+  version: 1.1.0
+  description: |
+    API do Fiscalize ON. Login próprio; fiscais, locais, vistorias, ocorrências e fotos
+    são copiados do sistema integrado (campo idExterno). Checklists por local e
+    aprovação de laudo pelo supervisor são do Fiscalize ON.
+    Regras de negócio e explicação do fluxo em docs/API.md.
+servers:
+  - url: https://fiscalize-on.exemplo/api/v1
+security:
+  - bearer: []
+
+tags:
+  - name: Sessão
+  - name: Usuários
+  - name: Cadastros
+  - name: Checklists
+  - name: Vistorias
+  - name: Campo
+  - name: Ocorrências
+  - name: Ao vivo
+  - name: Relatórios
+  - name: Configuração
+  - name: Sincronização
+
+paths:
+  /auth/esqueci-senha:
+    post:
+      tags: [Sessão]
+      security: []
+      summary: Pedir link de redefinição de senha
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [login]
+              properties:
+                login: { type: string }
+      responses:
+        '204': { description: Se o usuário existir, o link é enviado }
+
+  /auth/redefinir-senha:
+    post:
+      tags: [Sessão]
+      security: []
+      summary: Definir nova senha com o código recebido
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [codigo, novaSenha]
+              properties:
+                codigo: { type: string }
+                novaSenha: { type: string, format: password, minLength: 8 }
+      responses:
+        '204': { description: Senha alterada }
+        '422': { $ref: '#/components/responses/RegraNegocio' }
+
+  /usuarios:
+    get:
+      tags: [Usuários]
+      summary: Listar usuários (admin)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Usuario' }
+        '403': { $ref: '#/components/responses/Proibido' }
+    post:
+      tags: [Usuários]
+      summary: Criar usuário (admin)
+      description: Papel fiscal exige fiscalId de um fiscal copiado do sistema integrado.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UsuarioNovo' }
+      responses:
+        '201':
+          description: Criado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Usuario' }
+        '403': { $ref: '#/components/responses/Proibido' }
+        '422': { $ref: '#/components/responses/RegraNegocio' }
+
+  /usuarios/{id}:
+    patch:
+      tags: [Usuários]
+      summary: Alterar papel, vínculo com fiscal ou desativar (admin)
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nome: { type: string }
+                papel: { $ref: '#/components/schemas/Papel' }
+                fiscalId: { type: [string, 'null'] }
+                ativo: { type: boolean }
+      responses:
+        '200':
+          description: Atualizado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Usuario' }
+
+  /checklists:
+    get:
+      tags: [Checklists]
+      summary: Listar modelos de checklist
+      parameters:
+        - { name: ativo, in: query, schema: { type: boolean } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ModeloChecklistResumo' }
+    post:
+      tags: [Checklists]
+      summary: Criar modelo (supervisor)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ModeloChecklistEntrada' }
+      responses:
+        '201':
+          description: Criado na versão 1
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ModeloChecklist' }
+        '403': { $ref: '#/components/responses/Proibido' }
+        '422': { $ref: '#/components/responses/RegraNegocio' }
+
+  /checklists/{id}/duplicar:
+    post:
+      tags: [Checklists]
+      summary: Criar uma cópia para adaptar (supervisor)
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nome: { type: string }
+      responses:
+        '201':
+          description: Cópia criada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ModeloChecklist' }
+
+  /checklists/{id}/arquivar:
+    post:
+      tags: [Checklists]
+      summary: Tirar de uso (supervisor)
+      description: Falha com 409 se algum local ativo ainda usa o modelo.
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200':
+          description: Arquivado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ModeloChecklistResumo' }
+        '409': { $ref: '#/components/responses/Conflito' }
+
+  /locais/{id}/checklist:
+    put:
+      tags: [Checklists]
+      summary: Definir o modelo de checklist do local (supervisor)
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [modeloChecklistId]
+              properties:
+                modeloChecklistId: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Local' }
+
+  /evidencias/{id}/arquivo:
+    get:
+      tags: [Campo]
+      summary: Baixar a foto
+      description: Usado quando o armazenamento do sistema integrado não é acessível direto pelo navegador.
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200':
+          description: Arquivo
+          content:
+            image/*:
+              schema: { type: string, format: binary }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+
+  /configuracoes:
+    get:
+      tags: [Configuração]
+      summary: Parâmetros das regras de negócio
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Configuracoes' }
+    patch:
+      tags: [Configuração]
+      summary: Alterar parâmetros (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Configuracoes' }
+      responses:
+        '200':
+          description: Atualizado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Configuracoes' }
+        '403': { $ref: '#/components/responses/Proibido' }
+
+  /sincronizacao/executar:
+    post:
+      tags: [Sincronização]
+      summary: Disparar a cópia do sistema integrado agora (admin)
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                entidades:
+                  type: array
+                  description: Vazio = todas
+                  items: { $ref: '#/components/schemas/EntidadeSincronizada' }
+                completa: { type: boolean, default: false, description: true ignora o incremental e relê tudo }
+      responses:
+        '202':
+          description: Execução iniciada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ExecucaoSincronizacao' }
+        '409':
+          description: Já há uma execução em andamento
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Erro' }
+
+  /sincronizacao/execucoes:
+    get:
+      tags: [Sincronização]
+      summary: Histórico das cópias, com contagens e erros
+      parameters:
+        - { name: limite, in: query, schema: { type: integer, default: 20 } }
+      responses:
+        '200':
+          description: Mais recentes primeiro
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ExecucaoSincronizacao' }
+
+  /auth/login:
+    post:
+      tags: [Sessão]
+      security: []
+      summary: Entrar
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [login, senha]
+              properties:
+                login: { type: string }
+                senha: { type: string, format: password }
+      responses:
+        '200':
+          description: Autenticado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Sessao' }
+        '401': { $ref: '#/components/responses/NaoAutenticado' }
+
+  /auth/refresh:
+    post:
+      tags: [Sessão]
+      security: []
+      summary: Renovar token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refreshToken]
+              properties:
+                refreshToken: { type: string }
+      responses:
+        '200':
+          description: Novo token
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Sessao' }
+        '401': { $ref: '#/components/responses/NaoAutenticado' }
+
+  /me:
+    get:
+      tags: [Sessão]
+      summary: Usuário logado
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Usuario' }
+        '401': { $ref: '#/components/responses/NaoAutenticado' }
+
+  /locais:
+    get:
+      tags: [Cadastros]
+      summary: Listar locais
+      parameters:
+        - { name: busca, in: query, schema: { type: string } }
+        - { name: bairro, in: query, schema: { type: string } }
+        - $ref: '#/components/parameters/Pagina'
+        - $ref: '#/components/parameters/PorPagina'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Paginacao'
+                  - type: object
+                    properties:
+                      itens:
+                        type: array
+                        items: { $ref: '#/components/schemas/Local' }
+
+    post:
+      tags: [Cadastros]
+      summary: Cadastrar estabelecimento (supervisor)
+      description: |
+        Local criado no Fiscalize ON (idExterno = null). Ao ser criado já tem QR Code:
+        o endereço /q/{id} do front abre o checklist do local (modeloChecklistId).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nome]
+              properties:
+                nome: { type: string }
+                tipo: { type: string, example: Condomínio }
+                endereco: { type: string }
+                bairro: { type: string }
+                lat: { type: [number, 'null'] }
+                lng: { type: [number, 'null'] }
+                raioM: { type: [integer, 'null'] }
+                fiscalId: { type: [string, 'null'] }
+                modeloChecklistId: { type: string, default: CHK-PADRAO }
+      responses:
+        '201':
+          description: Criado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Local' }
+        '422': { $ref: '#/components/responses/RegraNegocio' }
+
+  /locais/{id}:
+    get:
+      tags: [Cadastros]
+      summary: Detalhe do local
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Local' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+    patch:
+      tags: [Cadastros]
+      summary: Definir o raio do check-in (supervisor)
+      description: Os demais campos vêm do sistema integrado e não são editáveis aqui (409).
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                raioM: { type: [integer, 'null'], minimum: 5, description: null volta ao raio padrão }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Local' }
+        '409': { $ref: '#/components/responses/Conflito' }
+
+  /locais/{id}/historico:
+    get:
+      tags: [Cadastros]
+      summary: Situação de cada mês do ano (etiqueta de 12 meses)
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - { name: ano, in: query, required: true, schema: { type: integer, example: 2026 } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  localId: { type: string }
+                  ano: { type: integer }
+                  meses:
+                    type: array
+                    minItems: 12
+                    maxItems: 12
+                    items: { $ref: '#/components/schemas/EstadoMes' }
+
+  /fiscais:
+    get:
+      tags: [Cadastros]
+      summary: Equipe com status e jornada
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Fiscal' }
+
+  /fiscais/{id}/roteiro:
+    get:
+      tags: [Cadastros]
+      summary: Vistorias do fiscal no dia, em ordem
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - { name: data, in: query, required: true, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Vistoria' }
+        '403': { $ref: '#/components/responses/Proibido' }
+
+  /fiscais/me/posicao:
+    post:
+      tags: [Campo]
+      summary: Celular envia a posição atual (opcional, para o mapa ao vivo)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Coordenada' }
+      responses:
+        '204': { description: Registrada }
+
+  /checklists/{id}:
+    get:
+      tags: [Checklists]
+      summary: Modelo de checklist (versão atual, ou ?versao=)
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - { name: versao, in: query, schema: { type: integer } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ModeloChecklist' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+    put:
+      tags: [Checklists]
+      summary: Editar modelo (supervisor)
+      description: Se o modelo já tem vistorias respondidas, cria uma nova versão; as antigas ficam intactas.
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ModeloChecklistEntrada' }
+      responses:
+        '200':
+          description: Salvo
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ModeloChecklist' }
+        '403': { $ref: '#/components/responses/Proibido' }
+        '422': { $ref: '#/components/responses/RegraNegocio' }
+
+  /vistorias:
+    get:
+      tags: [Vistorias]
+      summary: Listar vistorias
+      description: Fiscal só recebe as próprias.
+      parameters:
+        - { name: data, in: query, schema: { type: string, format: date } }
+        - { name: de, in: query, schema: { type: string, format: date } }
+        - { name: ate, in: query, schema: { type: string, format: date } }
+        - name: situacao
+          in: query
+          schema:
+            type: array
+            items: { $ref: '#/components/schemas/SituacaoVistoria' }
+          style: form
+          explode: false
+        - { name: fiscalId, in: query, schema: { type: string } }
+        - { name: localId, in: query, schema: { type: string } }
+        - $ref: '#/components/parameters/Pagina'
+        - $ref: '#/components/parameters/PorPagina'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Paginacao'
+                  - type: object
+                    properties:
+                      itens:
+                        type: array
+                        items: { $ref: '#/components/schemas/Vistoria' }
+    post:
+      tags: [Vistorias]
+      summary: Agendar vistoria (supervisor)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [localId, fiscalId, previstoEm, tipo]
+              properties:
+                localId: { type: string }
+                fiscalId: { type: string }
+                previstoEm: { type: string, format: date-time }
+                tipo: { $ref: '#/components/schemas/TipoVistoria' }
+                modeloChecklistId: { type: string, description: Se omitido, usa o padrão do local }
+                observacao: { type: string }
+      responses:
+        '201':
+          description: Criada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Vistoria' }
+        '403': { $ref: '#/components/responses/Proibido' }
+        '422': { $ref: '#/components/responses/RegraNegocio' }
+
+  /vistorias/{id}:
+    get:
+      tags: [Vistorias]
+      summary: Detalhe completo
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VistoriaDetalhe' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+    patch:
+      tags: [Vistorias]
+      summary: Reatribuir ou reagendar (supervisor; só agendada/atrasada)
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                fiscalId: { type: string }
+                previstoEm: { type: string, format: date-time }
+      responses:
+        '200':
+          description: Atualizada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Vistoria' }
+        '409': { $ref: '#/components/responses/Conflito' }
+
+  /vistorias/{id}/cancelar:
+    post:
+      tags: [Vistorias]
+      summary: Cancelar (supervisor)
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [motivo]
+              properties:
+                motivo: { type: string }
+      responses:
+        '200':
+          description: Cancelada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Vistoria' }
+        '409': { $ref: '#/components/responses/Conflito' }
+
+  /vistorias/{id}/checkin:
+    post:
+      tags: [Campo]
+      summary: Check-in do fiscal no local
+      description: |
+        O servidor calcula a distância (Haversine) entre a coordenada enviada e o local.
+        Fora do raio o check-in é aceito com foraDoRaio=true e gera evento fora_raio.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/Coordenada'
+                - type: object
+                  properties:
+                    fotoId: { type: string, description: Evidência enviada antes (foto da fachada), opcional }
+      responses:
+        '200':
+          description: Check-in registrado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Vistoria' }
+        '403': { $ref: '#/components/responses/Proibido' }
+        '409': { $ref: '#/components/responses/Conflito' }
+
+  /vistorias/{id}/respostas:
+    put:
+      tags: [Campo]
+      summary: Salvar respostas do checklist (parcial, pode repetir)
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [respostas]
+              properties:
+                respostas:
+                  type: array
+                  items: { $ref: '#/components/schemas/Resposta' }
+      responses:
+        '200':
+          description: Salvas
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  respondidas: { type: integer }
+                  total: { type: integer }
+        '409': { $ref: '#/components/responses/Conflito' }
+        '422': { $ref: '#/components/responses/RegraNegocio' }
+
+  /vistorias/{id}/evidencias:
+    post:
+      tags: [Campo]
+      summary: Enviar foto
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [arquivo]
+              properties:
+                arquivo: { type: string, format: binary, description: JPEG/PNG/HEIC }
+                itemId: { type: string }
+                legenda: { type: string }
+                capturadoEm: { type: string, format: date-time }
+                lat: { type: number }
+                lng: { type: number }
+      responses:
+        '201':
+          description: Recebida
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Evidencia' }
+
+  /vistorias/{id}/concluir:
+    post:
+      tags: [Campo]
+      summary: Concluir (check-out)
+      description: |
+        Exige todos os itens respondidos e observação em cada NC.
+        Cria uma ocorrência por NC com prazo conforme a gravidade.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [capturadoEm]
+              properties:
+                capturadoEm: { type: string, format: date-time }
+                observacaoGeral: { type: string }
+      responses:
+        '200':
+          description: Concluída
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Vistoria'
+                  - type: object
+                    properties:
+                      ocorrenciasCriadas:
+                        type: array
+                        items: { type: string }
+        '409': { $ref: '#/components/responses/Conflito' }
+        '422': { $ref: '#/components/responses/RegraNegocio' }
+
+  /vistorias/{id}/aprovar:
+    post:
+      tags: [Vistorias]
+      summary: Aprovar laudo (supervisor ou gerente)
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200':
+          description: Aprovada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Vistoria' }
+        '409': { $ref: '#/components/responses/Conflito' }
+
+  /vistorias/{id}/devolver:
+    post:
+      tags: [Vistorias]
+      summary: Devolver para reavaliação (supervisor ou gerente)
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [motivo]
+              properties:
+                motivo: { type: string }
+      responses:
+        '200':
+          description: Devolvida (situacao = reavaliacao_pendente; o fiscal refaz)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Vistoria' }
+        '409': { $ref: '#/components/responses/Conflito' }
+
+  /ocorrencias:
+    get:
+      tags: [Ocorrências]
+      summary: Listar ocorrências
+      parameters:
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/StatusOcorrencia' } }
+        - { name: gravidade, in: query, schema: { $ref: '#/components/schemas/Gravidade' } }
+        - { name: localId, in: query, schema: { type: string } }
+        - { name: vencidas, in: query, schema: { type: boolean } }
+        - $ref: '#/components/parameters/Pagina'
+        - $ref: '#/components/parameters/PorPagina'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Paginacao'
+                  - type: object
+                    properties:
+                      itens:
+                        type: array
+                        items: { $ref: '#/components/schemas/Ocorrencia' }
+
+  /ocorrencias/{id}:
+    get:
+      tags: [Ocorrências]
+      summary: Detalhe
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Ocorrencia' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+    patch:
+      tags: [Ocorrências]
+      summary: Atualizar status, prazo ou comentar (supervisor)
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status: { $ref: '#/components/schemas/StatusOcorrencia' }
+                prazo: { type: string, format: date }
+                comentario: { type: string }
+      responses:
+        '200':
+          description: Atualizada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Ocorrencia' }
+
+  /eventos:
+    get:
+      tags: [Ao vivo]
+      summary: Linha do tempo (e fallback do tempo real por polling)
+      parameters:
+        - { name: desde, in: query, description: Último id de evento já recebido, schema: { type: string } }
+        - { name: data, in: query, schema: { type: string, format: date } }
+        - { name: limite, in: query, schema: { type: integer, default: 50, maximum: 200 } }
+      responses:
+        '200':
+          description: Mais recentes primeiro
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Evento' }
+
+  /eventos/stream:
+    get:
+      tags: [Ao vivo]
+      summary: Eventos em tempo real (Server-Sent Events)
+      description: |
+        Cada mensagem: `id: <eventoId>`, `event: <tipo>`, `data: <Evento em JSON>`.
+        Ao reconectar, o cliente envia Last-Event-ID e recebe o que perdeu.
+        Aceita ?token= porque EventSource não envia cabeçalho Authorization.
+      parameters:
+        - { name: Last-Event-ID, in: header, schema: { type: string } }
+        - { name: token, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: Fluxo aberto
+          content:
+            text/event-stream:
+              schema: { type: string }
+
+  /painel/resumo:
+    get:
+      tags: [Relatórios]
+      summary: Números do topo do painel
+      parameters:
+        - { name: data, in: query, required: true, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ResumoDia' }
+
+  /relatorios/semanal:
+    get:
+      tags: [Relatórios]
+      summary: Séries das últimas semanas
+      parameters:
+        - { name: semanas, in: query, schema: { type: integer, default: 8, maximum: 52 } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RelatorioSemanal' }
+
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: string }
+    Pagina:
+      name: pagina
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    PorPagina:
+      name: porPagina
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      description: UUID gerado no celular. Repetir a chave devolve a mesma resposta sem duplicar.
+      schema: { type: string, format: uuid }
+
+  responses:
+    NaoAutenticado:
+      description: Sem token ou token expirado
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Erro' }
+    Proibido:
+      description: Sem permissão para este recurso
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Erro' }
+    NaoEncontrado:
+      description: Não existe
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Erro' }
+    Conflito:
+      description: Transição de estado inválida
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Erro' }
+    RegraNegocio:
+      description: Regra de negócio não atendida
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Erro' }
+
+  schemas:
+    SituacaoVistoria:
+      type: string
+      enum: [agendada, atrasada, andamento, concluida, reavaliacao_pendente, aprovada, cancelada]
+      description: |
+        Do sistema integrado: concluida, cancelada, reavaliacao_pendente (devolvida pelo supervisor/gerente).
+        Novos no Fiscalize ON: agendada, atrasada, andamento, aprovada.
+    TipoVistoria:
+      type: string
+      enum: [vistoria, ocorrencia]
+      description: Mesmos valores de VISITAS.tipo
+    StatusGeral:
+      type: string
+      enum: [tudo_conforme, atencao]
+      description: Resumo do resultado (VISITAS.status_geral)
+    TipoBloco:
+      type: string
+      enum: [nota_0_10, conforme, nao_conformidade, fotos, obs_gerais]
+      description: |
+        nota_0_10 = cada item recebe nota de 0 a 10; conforme = ok/nok/na;
+        nao_conformidade, fotos, obs_gerais = seções especiais sem itens.
+    EstadoMes:
+      type: string
+      enum: [feita, pendente, vencida, futura]
+    StatusFiscal:
+      type: string
+      enum: [vistoria, deslocamento, pausa, offline]
+    Gravidade:
+      type: string
+      enum: [alta, media, baixa]
+      description: VISTORIA_PENDENCIAS.prioridade; "normal" do sistema integrado vira media
+    StatusOcorrencia:
+      type: string
+      enum: [aberta, em_andamento, resolvida]
+      description: Mesmos valores de VISTORIA_PENDENCIAS.status
+    ResultadoItem:
+      type: string
+      enum: [ok, nok, na]
+      description: |
+        Mesmos valores de VISTORIA_ITENS.status. Tela mostra C / NC / NA.
+        "pendente" do sistema integrado = item ainda sem resposta (resultado ausente).
+
+    Erro:
+      type: object
+      required: [erro, mensagem]
+      properties:
+        erro: { type: string, example: checklist_incompleto }
+        mensagem: { type: string, example: Faltam 2 itens. }
+        detalhes: { type: object, additionalProperties: true }
+
+    Paginacao:
+      type: object
+      properties:
+        pagina: { type: integer }
+        porPagina: { type: integer }
+        total: { type: integer }
+
+    Sessao:
+      type: object
+      properties:
+        accessToken: { type: string }
+        refreshToken: { type: string }
+        expiraEm: { type: string, format: date-time }
+        usuario: { $ref: '#/components/schemas/Usuario' }
+
+    Papel:
+      type: string
+      enum: [fiscal, supervisor, gerente, admin]
+      description: |
+        Do perfil em USUARIOS: Fiscal → fiscal; Supervisor → supervisor; Gerente → gerente.
+        supervisor e gerente têm as mesmas permissões (inclusive aprovar laudo).
+
+    Usuario:
+      type: object
+      required: [id, nome, login, papel, ativo]
+      description: Usuário do Fiscalize ON (login separado do sistema integrado).
+      properties:
+        id: { type: string }
+        nome: { type: string }
+        login: { type: string }
+        email: { type: [string, 'null'], format: email }
+        papel: { $ref: '#/components/schemas/Papel' }
+        fiscalId: { type: [string, 'null'], description: Fiscal copiado do sistema integrado; obrigatório quando papel = fiscal }
+        ativo: { type: boolean }
+
+    UsuarioNovo:
+      type: object
+      required: [nome, login, senha, papel]
+      properties:
+        nome: { type: string }
+        login: { type: string }
+        email: { type: string, format: email }
+        senha: { type: string, format: password, minLength: 8 }
+        papel: { $ref: '#/components/schemas/Papel' }
+        fiscalId: { type: string }
+
+    Origem:
+      type: object
+      description: Rastreio da cópia vinda do sistema integrado.
+      properties:
+        idExterno: { type: [string, 'null'], description: Id no sistema integrado; null se criado no Fiscalize ON }
+        sincronizadoEm: { type: [string, 'null'], format: date-time }
+
+    Coordenada:
+      type: object
+      required: [lat, lng, precisaoM, capturadoEm]
+      properties:
+        lat: { type: number, example: -23.5489 }
+        lng: { type: number, example: -46.6388 }
+        precisaoM: { type: number, description: Precisão informada pelo GPS do aparelho, example: 5 }
+        capturadoEm: { type: string, format: date-time, description: Hora real no celular }
+
+    Local:
+      allOf:
+        - $ref: '#/components/schemas/Origem'
+        - type: object
+          required: [id, nome, endereco, bairro, raioEfetivoM, ativo]
+          properties:
+            id: { type: string, example: LOC-00458 }
+            nome: { type: string, description: CLIENTES.nome_fantasia (ou razao_social) }
+            tipo: { type: string, example: condominio, description: CLIENTES.tipo_cadastro }
+            endereco: { type: string, description: logradouro, numero, complemento }
+            bairro: { type: string }
+            municipio: { type: string }
+            uf: { type: string }
+            lat: { type: [number, 'null'], description: CLIENTES.lat; null = sem coordenada (68 de 177 hoje) }
+            lng: { type: [number, 'null'] }
+            raioM: { type: [integer, 'null'], description: CLIENTES.raio_m (vazio hoje) ou definido pelo supervisor; null = usa o raio padrão }
+            fiscalId: { type: [string, 'null'], description: Fiscal fixo do cliente (CLIENTES.fiscal_id) }
+            supervisorId: { type: [string, 'null'], description: CLIENTES.supervisor_id }
+            particularidades: { type: [string, 'null'], description: Orientações para o fiscal antes da visita }
+            raioEfetivoM: { type: integer, description: raioM ou o raio padrão das configurações, example: 50 }
+            modeloChecklistId: { type: [string, 'null'], description: Checklist do local, escolhido pelo supervisor }
+            ativo: { type: boolean }
+
+    Fiscal:
+      allOf:
+        - $ref: '#/components/schemas/Origem'
+        - $ref: '#/components/schemas/FiscalDados'
+
+    FiscalDados:
+      type: object
+      required: [id, nome, status, jornadaMin, usadoMin]
+      properties:
+        id: { type: string, example: F01 }
+        nome: { type: string, description: Copiado do sistema integrado }
+        matricula: { type: string, description: Copiado do sistema integrado }
+        ativo: { type: boolean }
+        status: { $ref: '#/components/schemas/StatusFiscal' }
+        jornadaMin: { type: integer, example: 480 }
+        usadoMin: { type: integer }
+        posicao:
+          oneOf:
+            - $ref: '#/components/schemas/Coordenada'
+            - type: 'null'
+        proximoLocalId: { type: [string, 'null'] }
+        vistoriaAtualId: { type: [string, 'null'] }
+
+    Checkin:
+      type: object
+      properties:
+        capturadoEm: { type: string, format: date-time }
+        recebidoEm: { type: string, format: date-time }
+        lat: { type: number }
+        lng: { type: number }
+        distanciaM: { type: integer, description: Calculada pelo servidor }
+        precisaoM: { type: number }
+        foraDoRaio: { type: boolean }
+        precisaoBaixa: { type: boolean }
+        sincronizadoTarde: { type: boolean }
+        semCoordenada: { type: boolean, description: Local sem lat/lng no sistema integrado; distância não medida }
+        raioAplicadoM: { type: integer }
+        fotoId: { type: [string, 'null'] }
+
+    Vistoria:
+      allOf:
+        - $ref: '#/components/schemas/Origem'
+        - $ref: '#/components/schemas/VistoriaDados'
+
+    VistoriaDados:
+      type: object
+      required: [id, localId, fiscalId, tipo, situacao, pendencias]
+      properties:
+        id: { type: string, example: VST-2611-007 }
+        localId: { type: string, description: VISITAS.cliente_id }
+        fiscalId: { type: string }
+        tipo: { $ref: '#/components/schemas/TipoVistoria' }
+        previstoEm: { type: [string, 'null'], format: date-time, description: Novo no Fiscalize ON; null nas visitas copiadas (lá não há agendamento) }
+        situacao: { $ref: '#/components/schemas/SituacaoVistoria' }
+        statusGeral:
+          oneOf:
+            - $ref: '#/components/schemas/StatusGeral'
+            - type: 'null'
+        checkin:
+          oneOf:
+            - $ref: '#/components/schemas/Checkin'
+            - type: 'null'
+        checkout:
+          description: VISITAS.checkout, lat_checkout, lng_checkout, distancia_checkout_m, dentro_perimetro
+          oneOf:
+            - $ref: '#/components/schemas/Checkin'
+            - type: 'null'
+        duracaoMin: { type: [integer, 'null'] }
+        totalItens: { type: integer }
+        itensOk: { type: integer }
+        itensNok: { type: integer }
+        itensPendentes: { type: integer }
+        pendencias: { type: integer, description: Pendências abertas (VISITAS.pendencias_abertas) }
+        pendenciasResolvidas: { type: integer }
+        notaGeral: { type: [number, 'null'], description: VISITAS.nota_geral }
+        observacoesFinais: { type: [string, 'null'] }
+        fotoFachadaUrl: { type: [string, 'null'], format: uri, description: Foto tirada no check-in }
+        assinaturaCliente:
+          oneOf:
+            - $ref: '#/components/schemas/Assinatura'
+            - type: 'null'
+        assinaturaFiscal:
+          oneOf:
+            - $ref: '#/components/schemas/Assinatura'
+            - type: 'null'
+        proximaVisita: { type: [string, 'null'], format: date }
+        relatorioId: { type: [string, 'null'] }
+        relatorioUrlCliente: { type: [string, 'null'], format: uri }
+        relatorioUrlOperacional: { type: [string, 'null'], format: uri }
+        modeloChecklistId: { type: string }
+        versaoChecklist: { type: integer }
+        aprovadaPor: { type: [string, 'null'] }
+        aprovadaEm: { type: [string, 'null'], format: date-time }
+        motivoDevolucao: { type: [string, 'null'], description: Preenchido quando situacao = reavaliacao_pendente }
+
+    Assinatura:
+      type: object
+      properties:
+        url: { type: string, format: uri }
+        nome: { type: string }
+        cargo: { type: [string, 'null'] }
+        em: { type: string, format: date-time }
+
+    VistoriaDetalhe:
+      allOf:
+        - $ref: '#/components/schemas/Vistoria'
+        - type: object
+          properties:
+            local: { $ref: '#/components/schemas/Local' }
+            fiscal: { $ref: '#/components/schemas/Fiscal' }
+            itens:
+              type: array
+              items: { $ref: '#/components/schemas/ItemChecklist' }
+            respostas:
+              type: array
+              items: { $ref: '#/components/schemas/Resposta' }
+            evidencias:
+              type: array
+              items: { $ref: '#/components/schemas/Evidencia' }
+            ocorrencias:
+              type: array
+              items: { $ref: '#/components/schemas/Ocorrencia' }
+
+    ModeloChecklistResumo:
+      type: object
+      required: [id, nome, versao, ativo]
+      properties:
+        id: { type: string, example: CHK-SUPERMERCADO }
+        nome: { type: string, example: Supermercado }
+        versao: { type: integer }
+        ativo: { type: boolean }
+        importado: { type: boolean, description: true para o modelo "Condomínio (importado)" do sistema integrado }
+        locaisUsando: { type: integer }
+        totalItens: { type: integer }
+        atualizadoEm: { type: string, format: date-time }
+        atualizadoPor: { type: string }
+
+    ModeloChecklist:
+      allOf:
+        - $ref: '#/components/schemas/ModeloChecklistResumo'
+        - type: object
+          properties:
+            blocos:
+              type: array
+              items: { $ref: '#/components/schemas/BlocoChecklist' }
+
+    BlocoChecklist:
+      type: object
+      description: Mesmo formato de CHECKLIST_CLIENTE.blocos_json, com campos extras do Fiscalize ON.
+      required: [id, titulo, tipo]
+      properties:
+        id: { type: string, example: portaria }
+        titulo: { type: string, example: 2. Portaria e Segurança }
+        tipo: { $ref: '#/components/schemas/TipoBloco' }
+        emoji: { type: [string, 'null'] }
+        cor: { type: [string, 'null'], example: '#B71C1C' }
+        obsLabel: { type: [string, 'null'], example: Observações de segurança }
+        obsPlaceholder: { type: [string, 'null'] }
+        itens:
+          type: array
+          description: Vazio nos blocos especiais (nao_conformidade, fotos, obs_gerais)
+          items: { $ref: '#/components/schemas/ItemChecklist' }
+
+    ModeloChecklistEntrada:
+      type: object
+      required: [nome, blocos]
+      properties:
+        nome: { type: string }
+        blocos:
+          type: array
+          minItems: 1
+          items: { $ref: '#/components/schemas/BlocoChecklist' }
+
+    ItemChecklist:
+      type: object
+      required: [id, label]
+      properties:
+        id: { type: string, example: ctrl_acesso }
+        label: { type: string, example: Controle de acesso }
+        gravidadePadrao: { $ref: '#/components/schemas/Gravidade' }
+        exigeFotoSeNok: { type: boolean, default: false }
+        sensivel: { type: boolean, default: false, description: Não aparece no laudo do cliente }
+        avaliaColaborador: { type: boolean, default: false, description: Pede o funcionário avaliado }
+
+    Resposta:
+      type: object
+      required: [blocoId, itemId]
+      description: Uma linha de VISTORIA_ITENS.
+      properties:
+        blocoId: { type: string, description: VISTORIA_ITENS.bloco }
+        itemId: { type: string }
+        resultado:
+          description: Blocos "conforme". Ausente = pendente.
+          oneOf:
+            - $ref: '#/components/schemas/ResultadoItem'
+            - type: 'null'
+        nota: { type: [integer, 'null'], minimum: 0, maximum: 10, description: Blocos "nota_0_10" }
+        observacao: { type: [string, 'null'], description: VISTORIA_ITENS.nota (texto livre). Obrigatória quando nok }
+        fotoUrl: { type: [string, 'null'], format: uri }
+        geraPendencia: { type: boolean }
+        pendenciaId: { type: [string, 'null'] }
+        sensivel: { type: boolean }
+        funcionario:
+          type: [object, 'null']
+          properties:
+            matricula: { type: string }
+            nome: { type: string }
+            cargo: { type: string }
+        evidenciaIds:
+          type: array
+          items: { type: string }
+
+    Evidencia:
+      allOf:
+        - $ref: '#/components/schemas/Origem'
+        - $ref: '#/components/schemas/EvidenciaDados'
+
+    EvidenciaDados:
+      type: object
+      properties:
+        id: { type: string }
+        vistoriaId: { type: string }
+        itemId: { type: [string, 'null'] }
+        url: { type: string, format: uri, description: No armazenamento de fotos do sistema integrado, ou /evidencias/{id}/arquivo }
+        miniaturaUrl: { type: string, format: uri }
+        legenda: { type: string }
+        capturadoEm: { type: string, format: date-time }
+        lat: { type: [number, 'null'] }
+        lng: { type: [number, 'null'] }
+
+    Ocorrencia:
+      allOf:
+        - $ref: '#/components/schemas/Origem'
+        - $ref: '#/components/schemas/OcorrenciaDados'
+
+    OcorrenciaDados:
+      type: object
+      required: [id, vistoriaId, localId, titulo, gravidade, status, abertaEm]
+      description: Uma linha de VISTORIA_PENDENCIAS.
+      properties:
+        id: { type: string, example: OC-0412 }
+        vistoriaId: { type: string, description: visita_origem_id }
+        localId: { type: string }
+        blocoId: { type: string }
+        item: { type: string, description: item_label }
+        titulo: { type: string, description: descricao }
+        gravidade: { $ref: '#/components/schemas/Gravidade' }
+        status: { $ref: '#/components/schemas/StatusOcorrencia' }
+        abertaEm: { type: string, format: date-time }
+        prazo: { type: [string, 'null'], format: date-time, description: agendamento_retorno (retorno agendado) }
+        vencida: { type: boolean, description: Calculado. Prazo passou e não está resolvida }
+        fiscalOrigem: { type: [string, 'null'] }
+        resolvidaEm: { type: [string, 'null'], format: date-time }
+        resolvidaNaVistoriaId: { type: [string, 'null'], description: visita_resolucao_id }
+        fiscalResolucao: { type: [string, 'null'] }
+        observacoes: { type: [string, 'null'] }
+        sensivel: { type: boolean }
+        respostaCliente:
+          type: [object, 'null']
+          description: Resposta do síndico pelo portal
+          properties:
+            texto: { type: string }
+            em: { type: string, format: date-time }
+            por: { type: string }
+            marcouResolvido: { type: boolean }
+            assumida: { type: boolean }
+
+    Evento:
+      type: object
+      required: [id, em, tipo]
+      properties:
+        id: { type: string, example: E1043 }
+        em: { type: string, format: date-time }
+        tipo:
+          type: string
+          enum: [checkin, fora_raio, concluida, aprovada, devolvida, atrasada, ocorrencia_aberta, ocorrencia_resolvida, posicao]
+        fiscalId: { type: string }
+        localId: { type: string }
+        vistoriaId: { type: string }
+        ocorrenciaId: { type: string }
+        detalhe: { type: string, example: a 12 m do ponto }
+
+    Configuracoes:
+      type: object
+      properties:
+        toleranciaAtrasoMin: { type: integer, default: 60, description: Confirmado - 1 hora }
+        raioPadraoM: { type: integer, default: 50, description: Provisório até definir o raio real }
+        precisaoMaximaM: { type: integer, default: 100 }
+        atrasoSincronizacaoMin: { type: integer, default: 120 }
+        prazoOcorrenciaDias:
+          type: object
+          properties:
+            alta: { type: integer, default: 1 }
+            media: { type: integer, default: 7 }
+            baixa: { type: integer, default: 14 }
+        intervaloSincronizacaoMin:
+          type: object
+          properties:
+            cadastros: { type: integer, default: 15 }
+            movimento: { type: integer, default: 5, description: Vistorias e ocorrências }
+
+    EntidadeSincronizada:
+      type: string
+      enum: [fiscais, locais, vistorias, checkins, checklists, respostas, ocorrencias, evidencias]
+
+    ExecucaoSincronizacao:
+      type: object
+      properties:
+        id: { type: string }
+        iniciadaEm: { type: string, format: date-time }
+        terminadaEm: { type: [string, 'null'], format: date-time }
+        situacao: { type: string, enum: [executando, sucesso, parcial, falhou] }
+        disparo: { type: string, enum: [agendado, manual] }
+        completa: { type: boolean }
+        porEntidade:
+          type: array
+          items:
+            type: object
+            properties:
+              entidade: { $ref: '#/components/schemas/EntidadeSincronizada' }
+              lidos: { type: integer }
+              criados: { type: integer }
+              atualizados: { type: integer }
+              desativados: { type: integer }
+              erros: { type: integer }
+        erros:
+          type: array
+          items:
+            type: object
+            properties:
+              entidade: { $ref: '#/components/schemas/EntidadeSincronizada' }
+              idExterno: { type: string }
+              mensagem: { type: string }
+
+    ResumoDia:
+      type: object
+      properties:
+        total: { type: integer }
+        concluidas: { type: integer }
+        andamento: { type: integer }
+        atrasadas: { type: integer }
+        foraRaio: { type: integer }
+        fiscaisEmCampo: { type: integer }
+        ocorrenciasAbertas: { type: integer }
+
+    RelatorioSemanal:
+      type: object
+      properties:
+        semanas:
+          type: array
+          items: { type: string, format: date, description: Início da semana }
+        vistoriasPorSemana:
+          type: array
+          items: { type: integer }
+        pontualidadePorSemana:
+          type: array
+          description: Percentual de check-ins até o horário previsto + tolerância
+          items: { type: number }
+        naoConformidadesPorGrupo:
+          type: array
+          items:
+            type: object
+            properties:
+              grupo: { type: string }
+              total: { type: integer }
