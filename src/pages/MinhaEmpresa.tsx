@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { capaDoLocal, capaDoSegmento } from '../campo/comum'
 import { QrLocal } from '../components/QrLocal'
+import { SemApi } from '../components/SemApi'
 import { SeletorSegmentos } from '../components/SeletorSegmentos'
 import { modeloDaBiblioteca } from '../data/biblioteca'
 import { modeloSugerido } from '../data/segmentos'
@@ -46,12 +47,7 @@ export function MinhaEmpresa() {
   }, [])
 
   if (!perfil || (perfil.papel !== 'central' && perfil.papel !== 'gerente')) return <Navigate to="/" replace />
-  if (ORIGEM !== 'sistema-integrado')
-    return (
-      <div className="sheet empty">
-        <strong>Cadastro indisponível na demonstração</strong>O cadastro da empresa precisa da API local ligada (npm run dev).
-      </div>
-    )
+  if (ORIGEM !== 'sistema-integrado') return <SemApi titulo="O cadastro da empresa precisa da API" />
   if (erro) return <p className="note bad">{erro}</p>
   if (!dados) return <p className="note">Carregando…</p>
 

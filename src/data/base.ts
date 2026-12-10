@@ -61,6 +61,8 @@ const FUSO = 'America/Sao_Paulo'
 
 export type Origem = 'demo' | 'sistema-integrado'
 export let ORIGEM: Origem = 'demo'
+/** Por que o app ficou na demonstração (null quando os dados vieram da API). */
+export let MOTIVO_DEMO: string | null = null
 export let SINCRONIZADO_EM: string | null = null
 /** IPs deste computador na rede e se o servidor aceita conexões dela (npm run dev:rede). */
 export let ENDERECOS_REDE: string[] = []
@@ -145,9 +147,14 @@ export async function carregarBase(): Promise<void> {
   try {
     status = await obter<Api.Status>('/status')
   } catch {
-    return // sem API (ex.: build estático): fica a demonstração
+    // sem API (ex.: build estático ou servidor desligado): fica a demonstração
+    MOTIVO_DEMO = 'O servidor da API não respondeu. Confira se o npm run dev está rodando neste computador.'
+    return
   }
-  if (status.origem !== 'sistema-integrado') return
+  if (status.origem !== 'sistema-integrado') {
+    MOTIVO_DEMO = 'A API está ligada, mas ainda não tem os dados do sistema integrado. Rode npm run puxar e depois npm run converter.'
+    return
+  }
 
   try {
     const hoje = status.hoje
@@ -221,7 +228,36 @@ export async function carregarBase(): Promise<void> {
   } catch (e) {
     console.error('Falha ao carregar a API; usando a demonstração.', e)
     ORIGEM = 'demo'
+    MOTIVO_DEMO = `A API respondeu, mas os dados não carregaram (${e instanceof Error ? e.message : String(e)}).`
   }
+}
+
+/**
+ * Na demonstração, continua perguntando à API. Quando ela passa a responder com os dados
+ * do sistema integrado (servidor ligado depois, queda rápida, dados puxados), recarrega a
+ * página: o app é montado com os dados certos sem a pessoa precisar perceber nada.
+ */
+export function vigiarApi(intervaloMs = 5000) {
+  if (ORIGEM !== 'demo') return
+  let parado = false
+  const tentar = async () => {
+    if (parado) return
+    if (document.visibilityState === 'visible') {
+      try {
+        const r = await fetch(API + '/status', { cache: 'no-store' })
+        const s = r.ok ? ((await r.json()) as { origem?: string }) : null
+        if (s?.origem === 'sistema-integrado') {
+          parado = true
+          window.location.reload()
+          return
+        }
+      } catch {
+        // continua tentando
+      }
+    }
+    setTimeout(tentar, intervaloMs)
+  }
+  setTimeout(tentar, intervaloMs)
 }
 
 const contarHoje = (fiscalId: string) => vistoriasIniciais.filter((v) => v.fiscalId === fiscalId).length

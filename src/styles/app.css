@@ -2934,3 +2934,17 @@ dialog.modal {
   }
 }
 
+
+/* aviso das telas que precisam da API (SemApi) */
+.sem-api-acao {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s4);
+  flex-wrap: wrap;
+  margin-top: var(--s4);
+}
+.sem-api-tentando {
+  color: var(--ink-3);
+  font-size: 13px;
+}

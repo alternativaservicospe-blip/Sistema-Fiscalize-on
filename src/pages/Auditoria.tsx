@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { auditoria, ORIGEM, type RegistroAuditoria } from '../data/base'
+import { SemApi } from '../components/SemApi'
 import { useStore } from '../data/store'
 
 /** O que cada permissão significa, em português, para ler o registro. */
@@ -46,7 +47,7 @@ export function Auditoria() {
           <p className="sub">Toda alteração aceita pelo servidor fica registrada aqui: quem fez, quando e o quê. Não guarda senhas nem o conteúdo dos arquivos.</p>
         </div>
       </div>
-      {ORIGEM !== 'sistema-integrado' && <div className="sheet empty">A auditoria precisa da API local ligada (npm run dev).</div>}
+      {ORIGEM !== 'sistema-integrado' && <SemApi titulo="A auditoria precisa da API" />}
       {erro && <p className="note bad">{erro}</p>}
       {lista && (
         <>

@@ -127,7 +127,7 @@ export function Shell({ children }: { children: ReactNode }) {
           </NavLink>
           <p className="demo-note">
             {ORIGEM === 'demo'
-              ? 'Dados de demonstração. A API do sistema integrado ainda não está ligada.'
+              ? 'Dados de demonstração: sem conexão com a API do sistema integrado. Tentando conectar…'
               : `Dados do sistema integrado, cópia de ${SINCRONIZADO_EM ? new Date(SINCRONIZADO_EM).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '—'}. Alterações feitas aqui não voltam para lá.`}
           </p>
         </div>
