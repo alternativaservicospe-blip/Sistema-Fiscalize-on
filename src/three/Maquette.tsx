@@ -118,7 +118,7 @@ function Local({
         e.stopPropagation()
         aoSelecionar(id)
       }}
-      onPointerOver={() => (document.body.style.cursor = 'pointer')}
+      onPointerOver={() => (document.body.style.cursor = 'var(--cursor-mao)')}
       onPointerOut={() => (document.body.style.cursor = '')}
     >
       <group ref={corpo}>

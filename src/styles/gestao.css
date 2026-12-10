@@ -141,7 +141,7 @@ body:has(.shell) {
   border-radius: 10px;
   background: none;
   text-align: left;
-  cursor: pointer;
+  cursor: var(--cursor-mao);
 }
 
 .vivo-lista button:hover {
@@ -412,7 +412,7 @@ body:has(.shell) {
   border-radius: 10px;
   background: none;
   text-align: left;
-  cursor: pointer;
+  cursor: var(--cursor-mao);
 }
 
 .vivo-grupos button:hover {
@@ -625,7 +625,7 @@ body:has(.shell) {
   background: none;
   text-align: left;
   font-weight: 700;
-  cursor: pointer;
+  cursor: var(--cursor-mao);
 }
 
 .emp-passos button:hover {
@@ -695,7 +695,7 @@ body:has(.shell) {
   background: var(--surface);
   overflow: hidden;
   text-align: left;
-  cursor: pointer;
+  cursor: var(--cursor-mao);
   transition: border-color 120ms var(--ease-out), translate 160ms var(--ease-out);
 }
 
@@ -957,7 +957,7 @@ body:has(.shell) {
   padding: 12px 14px;
   border: 1px solid var(--edge);
   border-radius: 12px;
-  cursor: pointer;
+  cursor: var(--cursor-mao);
 }
 
 .emp-check input {
@@ -1036,7 +1036,7 @@ body:has(.shell) {
   font: inherit;
   text-align: left;
   color: inherit;
-  cursor: pointer;
+  cursor: var(--cursor-mao);
 }
 
 .oc-linha.atual {
@@ -1201,7 +1201,7 @@ body:has(.shell) {
   align-items: center;
   gap: 8px;
   color: var(--ink);
-  cursor: pointer;
+  cursor: var(--cursor-mao);
 }
 
 .ed-regras .field input,
@@ -1237,7 +1237,7 @@ body:has(.shell) {
 /* ───────── ordens de serviço ───────── */
 
 .os-tabela tbody tr {
-  cursor: pointer;
+  cursor: var(--cursor-mao);
 }
 
 .os-tabela tbody tr:hover,
@@ -1251,7 +1251,7 @@ body:has(.shell) {
   background: none;
   color: var(--tag);
   font: inherit;
-  cursor: pointer;
+  cursor: var(--cursor-mao);
 }
 
 .os-aceite {
@@ -1512,7 +1512,7 @@ body:has(.rp) {
   color: #fff;
   font: inherit;
   font-weight: 700;
-  cursor: pointer;
+  cursor: var(--cursor-mao);
 }
 
 .rp-marca {
@@ -1585,7 +1585,7 @@ body:has(.rp) {
   border-radius: 50%;
   background: transparent;
   color: var(--ink-3);
-  cursor: pointer;
+  cursor: var(--cursor-mao);
 }
 .sg-escolhidos {
   display: flex;
@@ -1629,7 +1629,7 @@ body:has(.rp) {
   border-radius: 50%;
   background: transparent;
   color: var(--ink-2);
-  cursor: pointer;
+  cursor: var(--cursor-mao);
 }
 .sg-escolhidos button:hover {
   background: var(--line-soft);
@@ -1661,7 +1661,7 @@ body:has(.rp) {
   font: inherit;
   font-size: 13px;
   font-weight: 600;
-  cursor: pointer;
+  cursor: var(--cursor-mao);
   transition: border-color 120ms var(--ease-out), color 120ms var(--ease-out), background 120ms var(--ease-out);
 }
 .sg-aba:hover {
@@ -1735,7 +1735,7 @@ body:has(.rp) {
   font: inherit;
   font-size: 13px;
   font-weight: 700;
-  cursor: pointer;
+  cursor: var(--cursor-mao);
 }
 @media (max-width: 760px) {
   .sg-topo {

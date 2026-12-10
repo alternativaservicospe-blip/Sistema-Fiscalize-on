@@ -775,7 +775,7 @@ function Area({ a, p, ativa, selecionada, aoSelecionar }: { a: AreaPlanta; p: [n
         onPointerOver={(e) => {
           e.stopPropagation()
           setSobre(true)
-          document.body.style.cursor = 'pointer'
+          document.body.style.cursor = 'var(--cursor-mao)'
         }}
         onPointerOut={() => {
           setSobre(false)

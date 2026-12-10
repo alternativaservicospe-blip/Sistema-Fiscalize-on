@@ -109,7 +109,7 @@ body:has(.fx:not(.fx-previa)) {
   border-radius: 50%;
   background: oklch(0.205 0.007 95 / 0.8);
   color: var(--fx-text);
-  cursor: pointer;
+  cursor: var(--cursor-mao);
 }
 
 .fx-icone:hover {
@@ -227,7 +227,7 @@ body:has(.fx:not(.fx-previa)) {
   color: var(--fx-tinta);
   text-align: left;
   text-decoration: none;
-  cursor: pointer;
+  cursor: var(--cursor-mao);
   box-shadow: 0 14px 40px -18px oklch(0.86 0.17 95 / 0.7);
   transition: translate 120ms var(--ease-out), background-color 120ms var(--ease-out);
 }
@@ -356,7 +356,7 @@ body:has(.fx:not(.fx-previa)) {
   font: inherit;
   text-align: left;
   text-decoration: none;
-  cursor: pointer;
+  cursor: var(--cursor-mao);
 }
 
 a.fx-linha:hover,
@@ -365,7 +365,7 @@ button.fx-linha:hover {
 }
 
 .fx-linha.estatica {
-  cursor: default;
+  cursor: var(--cursor-seta);
 }
 
 .fx-linha.compacta {
@@ -581,7 +581,7 @@ button.fx-linha:hover {
   font-weight: 700;
   text-align: center;
   text-decoration: none;
-  cursor: pointer;
+  cursor: var(--cursor-mao);
   transition: translate 90ms var(--ease-out), background-color 120ms var(--ease-out);
 }
 
@@ -897,7 +897,7 @@ button.fx-linha:hover {
   color: inherit;
   font: inherit;
   text-align: left;
-  cursor: pointer;
+  cursor: var(--cursor-mao);
 }
 
 .fx-grupo-topo.botao > span {
@@ -934,7 +934,7 @@ button.fx-linha:hover {
   font-size: 13.5px;
   font-weight: 650;
   line-height: 1.15;
-  cursor: pointer;
+  cursor: var(--cursor-mao);
 }
 
 .fx-escolha button[aria-pressed='true'],
@@ -1234,7 +1234,7 @@ button.fx-linha:hover {
   color: var(--fx-text);
   font: inherit;
   text-align: left;
-  cursor: pointer;
+  cursor: var(--cursor-mao);
   transition: border-color 120ms ease, background-color 120ms ease, translate 120ms ease;
 }
 
@@ -1396,7 +1396,7 @@ button.fx-linha:hover {
   color: var(--fx-text);
   font: inherit;
   text-align: left;
-  cursor: pointer;
+  cursor: var(--cursor-mao);
 }
 
 .login-novo:hover {
@@ -1446,7 +1446,7 @@ button.fx-linha:hover {
   color: var(--fx-text);
   font: inherit;
   text-align: left;
-  cursor: pointer;
+  cursor: var(--cursor-mao);
   transition: border-color 0.15s, background 0.15s;
 }
 
@@ -1480,7 +1480,7 @@ button.fx-linha:hover {
   padding: 12px 14px;
   border: 1px solid var(--fx-line);
   border-radius: var(--fx-raio);
-  cursor: pointer;
+  cursor: var(--cursor-mao);
 }
 
 .login-check input {
@@ -1553,7 +1553,7 @@ button.fx-linha:hover {
   border-radius: 50%;
   background: rgb(0 0 0 / 0.65);
   color: #fff;
-  cursor: pointer;
+  cursor: var(--cursor-mao);
 }
 
 .fx-anexo-add {
@@ -1570,7 +1570,7 @@ button.fx-linha:hover {
   font: inherit;
   font-size: 12px;
   font-weight: 700;
-  cursor: pointer;
+  cursor: var(--cursor-mao);
 }
 
 .fx-anexo-add:disabled {
@@ -1635,7 +1635,7 @@ button.fx-linha:hover {
   font: inherit;
   font-size: 14px;
   font-weight: 600;
-  cursor: pointer;
+  cursor: var(--cursor-mao);
 }
 
 .fx-opcoes button[aria-checked='true'],
@@ -1732,7 +1732,7 @@ button.fx-linha:hover {
 
 .fx-orientacoes summary {
   font-weight: 700;
-  cursor: pointer;
+  cursor: var(--cursor-mao);
 }
 
 .fx-orientacoes summary svg {
