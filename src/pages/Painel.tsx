@@ -42,7 +42,7 @@ export function Painel() {
   const ordenadas = useMemo(() => [...vistorias].sort((a, b) => a.previsto.localeCompare(b.previsto)), [vistorias])
 
   // ── o local em cena: o que tem fiscal dentro, senão o primeiro do dia, senão o primeiro da carteira ──
-  // /?local=ID abre direto a maquete de um local
+  // /ao-vivo?local=ID abre direto a maquete de um local
   const [params] = useSearchParams()
   const [escolhido, setEscolhido] = useState<string | null>(() => params.get('local'))
   const padrao = vistorias.find((v) => v.situacao === 'andamento')?.localId ?? ordenadas[0]?.localId ?? locais[0]?.id ?? ''

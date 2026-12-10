@@ -1,5 +1,6 @@
 import { ArrowLeft, Building2, ClipboardCheck, KeyRound, LayoutDashboard, LogIn, UserRound } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 import { Marca } from '../components/Shell'
 import { auth, sessao, CENTRAL, empresa, EMPRESA, EMPRESA_EXISTE, ONLINE, ORIGEM, pessoas, type Conta, type Pessoa } from '../data/base'
 import { AREAS } from '../data/segmentos'
@@ -29,14 +30,14 @@ export function EscolherPerfil() {
     <div className="login-tela">
       <aside className="login-marca">
         <Ilhas />
-        <div className="login-logo">
+        <Link to="/home" className="login-logo" style={{ textDecoration: 'none' }} aria-label="Fiscalize ON, conhecer o produto">
           <Marca size={44} />
           <span>
             Fiscalize
             <br />
             ON
           </span>
-        </div>
+        </Link>
         <p className="login-frase">Fiscalize qualquer operação, ao vivo.</p>
         <p className="login-apoio">Da indústria à lanchonete: o fiscal faz o check-in no local, responde o checklist e a gestão acompanha cada vistoria em tempo real.</p>
         <ul className="login-segmentos" aria-label="Segmentos atendidos">

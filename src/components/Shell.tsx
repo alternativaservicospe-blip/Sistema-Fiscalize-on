@@ -7,6 +7,7 @@ import {
   CalendarDays,
   ClipboardCheck,
   Ellipsis,
+  House,
   LayoutDashboard,
   ListChecks,
   LogOut,
@@ -19,7 +20,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
-import { API_LOCAL, AVISO_COPIA, ehAutonomo, HOJE, iniciais, ocorrencias, ORIGEM, rotuloPapel, SINCRONIZADO_EM, vaiACampo } from '../data/base'
+import { API_LOCAL, AVISO_COPIA, ehAutonomo, HOJE, iniciais, ocorrencias, ORIGEM, rotuloPapel, SINCRONIZADO_EM, vaiACampo, type Pessoa } from '../data/base'
 import { useStore } from '../data/store'
 import { ocorrenciaPendente } from '../data/types'
 import { NovaVistoria } from './NovaVistoria'
@@ -50,9 +51,10 @@ export function Marca({ size = 34 }: { size?: number }) {
 // `sec`: no celular, estes destinos vão para o menu "Mais";
 // a barra fica com o que o dia a dia de campo pede.
 const itens = [
-  { to: '/', rotulo: 'Ao vivo', Icone: LayoutDashboard, sec: false },
+  { to: '/', rotulo: 'Início', Icone: House, sec: false },
+  { to: '/ao-vivo', rotulo: 'Ao vivo', Icone: LayoutDashboard, sec: false },
   { to: '/vistorias', rotulo: 'Vistorias', Icone: ClipboardCheck, sec: false },
-  { to: '/ordens', rotulo: 'Ordens de serviço', Icone: ClipboardList, sec: false },
+  { to: '/ordens', rotulo: 'Ordens de serviço', Icone: ClipboardList, sec: true },
   { to: '/agenda', rotulo: 'Agenda', Icone: CalendarDays, sec: true },
   { to: '/fiscais', rotulo: 'Fiscais', Icone: Users, sec: false },
   { to: '/locais', rotulo: 'Locais', Icone: MapPin, sec: true },
@@ -64,6 +66,14 @@ const itens = [
   { to: '/auditoria', rotulo: 'Auditoria', Icone: ShieldCheck, sec: true },
 ]
 
+/**
+ * As telas que o perfil enxerga: "Meu negócio" é só do autônomo; "Minha empresa" e "Auditoria"
+ * são do responsável (administrador ou gestor), não do supervisor. O Início usa a mesma lista.
+ */
+export const menuDoPerfil = (perfil: Pessoa | null) =>
+  itens.filter((i) =>
+    i.to === '/negocio' ? ehAutonomo(perfil) : !['/empresa', '/auditoria'].includes(i.to) || perfil?.papel === 'central' || perfil?.papel === 'gerente',
+  )
 
 export function Shell({ children }: { children: ReactNode }) {
   const { erro, limparErro, perfil, sair, entrar } = useStore()
@@ -71,9 +81,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const ehFiscal = false // o fiscal usa a própria tela (campo/FiscalShell)
   // o fiscal usa o modo campo e vê os checklists que recebeu; a supervisão e a central veem tudo
   // "Minha empresa" é do responsável (administrador ou gestor), não do supervisor
-  const itensDoPerfil = itens.filter((i) =>
-    i.to === '/negocio' ? ehAutonomo(perfil) : !['/empresa', '/auditoria'].includes(i.to) || perfil?.papel === 'central' || perfil?.papel === 'gerente',
-  )
+  const itensDoPerfil = menuDoPerfil(perfil)
   const menu = ehFiscal ? itens.filter((i) => i.to === '/checklists').map((i) => ({ ...i, rotulo: 'Meus checklists', sec: false })) : itensDoPerfil
   const dialogo = useRef<HTMLDialogElement>(null)
   const { pathname } = useLocation()
@@ -95,7 +103,7 @@ export function Shell({ children }: { children: ReactNode }) {
   return (
     <div className="shell" data-rota={pathname.startsWith('/campo') || pathname.startsWith('/q/') ? 'campo' : undefined}>
       <aside className="rail">
-        <NavLink to="/" className="brand" aria-label="Fiscalize ON, ir para o painel">
+        <NavLink to="/" className="brand" aria-label="Fiscalize ON, ir para o início">
           <Marca />
           <span>
             Fiscalize
