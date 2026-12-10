@@ -18,26 +18,26 @@ import { fileURLToPath } from 'node:url'
 const FUSO = '-03:00'
 const RAIO_PADRAO_M = 50
 
-export function apiSimulada(raiz = fileURLToPath(new URL('..', import.meta.url))) {
-  const pasta = join(raiz, 'dados-sistema-integrado', 'fiscalize')
-  const pastaLocal = join(raiz, 'dados-sistema-integrado', 'fiscalize-local')
-  const arqAlteracoes = join(pastaLocal, 'alteracoes.json')
-  /** Arquivos das evidências: um por hash, fora do JSON. Nunca sobrescritos. */
-  const pastaEvidencias = join(pastaLocal, 'evidencias')
-
+/**
+ * Núcleo da API, sem saber de onde vêm os dados nem onde ficam as alterações.
+ * - fonte(): Promise<{ versao, ler(nome) } | null> — os dados copiados do sistema integrado
+ *   no formato do contrato (pessoas, fiscais, locais, checklists, vistorias, respostas,
+ *   evidencias, ocorrencias, laudos, _resumo). null = ainda não há dados.
+ * - armazem: onde ficam as alterações feitas pelas telas e os arquivos das evidências
+ *   (lerAlteracoes, salvarAlteracoes, lerArquivo, gravarArquivo).
+ * No npm run dev os dois são pastas do disco (apiSimulada, abaixo); no Netlify, outra fonte.
+ */
+export function criarApi({ fonte, armazem, naRede = () => false, enderecos = () => [] }) {
   let cache = null
-  let naRede = false // servidor aberto para a rede local (npm run dev:rede)?
-  let versao = 0
+  let versao = null
+  /** dados do pedido atual (carregados antes da rota, que é síncrona) */
+  let bruto = null
 
-  const ler = (nome) => JSON.parse(readFileSync(join(pasta, `${nome}.json`), 'utf8'))
-
-  /** Recarrega quando `npm run puxar`/`converter` regrava os arquivos. */
   function dados() {
-    const marca = join(pasta, '_resumo.json')
-    if (!existsSync(marca)) return null
-    const v = statSync(marca).mtimeMs
-    if (cache && v === versao) return cache
-    versao = v
+    if (!bruto) return null
+    if (cache && bruto.versao === versao) return cache
+    versao = bruto.versao
+    const ler = bruto.ler
     const respostas = ler('respostas')
     const evidencias = ler('evidencias')
     const ocorrencias = ler('ocorrencias')
@@ -53,7 +53,7 @@ export function apiSimulada(raiz = fileURLToPath(new URL('..', import.meta.url))
     }
     const checklists = ler('checklists')
     cache = {
-      resumo: JSON.parse(readFileSync(marca, 'utf8')),
+      resumo: ler('_resumo'),
       pessoas: ler('pessoas'),
       fiscais: ler('fiscais'),
       locais: ler('locais'),
@@ -72,16 +72,16 @@ export function apiSimulada(raiz = fileURLToPath(new URL('..', import.meta.url))
   // ---------- alterações locais (o que as telas gravam) ----------
 
   const vazioAlt = () => ({ novas: [], patches: {}, eventos: [], locais: [], locaisPatch: {}, checklists: [], equipes: {}, envios: [], empresa: null, contas: [], sessoes: [], auditoria: [], ocorrencias: [], ocorrenciasPatch: {}, evidencias: [], checklistVersoes: [], ordens: [], clientes: [], servicos: [], lancamentos: [], links: [] })
-  function alteracoes() {
-    try {
-      return { ...vazioAlt(), ...JSON.parse(readFileSync(arqAlteracoes, 'utf8')) }
-    } catch {
-      return vazioAlt()
-    }
-  }
+  // As rotas leem e gravam de forma síncrona; o armazém é assíncrono. Por isso cada pedido
+  // carrega as alterações antes da rota, a rota trabalha numa cópia em memória e, no fim,
+  // o que mudou é salvo de uma vez (alterações e arquivos novos).
+  let altAtual = null
+  let altMudou = false
+  let arquivosNovos = []
+  const alteracoes = () => ({ ...vazioAlt(), ...structuredClone(altAtual ?? {}) })
   function gravar(alt) {
-    mkdirSync(pastaLocal, { recursive: true })
-    writeFileSync(arqAlteracoes, JSON.stringify(alt, null, 1))
+    altAtual = structuredClone(alt)
+    altMudou = true
   }
 
   /** Locais copiados + os cadastrados no Fiscalize ON. */
@@ -741,8 +741,8 @@ export function apiSimulada(raiz = fileURLToPath(new URL('..', import.meta.url))
       agora: agoraISO(),
       raioPadraoM: RAIO_PADRAO_M,
       // endereços deste computador na rede local: o QR Code usa um deles para o celular abrir
-      enderecosRede: enderecosRede(),
-      naRede,
+      enderecosRede: enderecos(),
+      naRede: naRede(),
       toleranciaAtrasoMin: 60,
     })],
     ['GET', /^\/pessoas$/, (d) => [...d.pessoas, ...alteracoes().contas.map(pessoaDaConta)]],
@@ -1001,9 +1001,8 @@ export function apiSimulada(raiz = fileURLToPath(new URL('..', import.meta.url))
       if (!tipo.confere(buf)) return erro(415, 'tipo_nao_confere', 'O conteúdo do arquivo não corresponde ao tipo informado.')
       const hash = createHash('sha256').update(buf).digest('hex')
       const nomeArq = `${hash}.${tipo.ext}`
-      mkdirSync(pastaEvidencias, { recursive: true })
-      // mesmo conteúdo = mesmo arquivo; nada é sobrescrito
-      if (!existsSync(join(pastaEvidencias, nomeArq))) writeFileSync(join(pastaEvidencias, nomeArq), buf, { flag: 'wx' })
+      // mesmo conteúdo = mesmo arquivo; nada é sobrescrito (gravado no fim do pedido)
+      arquivosNovos.push([nomeArq, buf])
       const lat = Number.isFinite(corpo?.lat) ? corpo.lat : null
       const lng = Number.isFinite(corpo?.lng) ? corpo.lng : null
       const alt = alteracoes()
@@ -1047,7 +1046,7 @@ export function apiSimulada(raiz = fileURLToPath(new URL('..', import.meta.url))
     ['GET', /^\/evidencias\/([^/]+)\/arquivo$/, (d, q, [id]) => {
       const e = alteracoes().evidencias.find((x) => x.id === id)
       if (!e) return erro(404, 'nao_encontrado', 'Evidência não existe.')
-      return { __arquivo: join(pastaEvidencias, e.caminho), tipo: e.tipo }
+      return { __arquivo: e.caminho, tipo: e.tipo }
     }],
     ['POST', /^\/ocorrencias\/([^/]+)\/comentarios$/, (d, q, [id], corpo, u) => {
       const o = todasOcorrencias(d).find((x) => x.id === id)
@@ -1353,7 +1352,7 @@ export function apiSimulada(raiz = fileURLToPath(new URL('..', import.meta.url))
       const l = linkValido(alt, token)
       const e = l && alt.evidencias.find((x) => x.id === evId && x.vistoriaId === l.vistoriaId && !x.retiradaEm && x.tipo.startsWith('image/'))
       if (!e) return erro(404, 'link_invalido', 'Foto indisponível.')
-      return { __arquivo: join(pastaEvidencias, e.caminho), tipo: e.tipo }
+      return { __arquivo: e.caminho, tipo: e.tipo }
     }],
     ['GET', /^\/ordens$/, (d) => {
       const todas = todasVistorias(d)
@@ -1569,48 +1568,123 @@ export function apiSimulada(raiz = fileURLToPath(new URL('..', import.meta.url))
     }],
   ]
 
+  /** Um pedido por vez: as alterações são lidas no começo e salvas no fim. */
+  let fila = Promise.resolve()
+
+  /**
+   * Atende um pedido a /api/v1. pedido: { metodo, url (caminho + query, sem /api/v1),
+   * headers (minúsculos), corpo (já lido como JSON ou null) }.
+   * Devolve { status, json } ou { status, arquivo: Buffer, tipo }.
+   */
+  function atender(pedido) {
+    const vez = fila.then(() => atenderJa(pedido))
+    fila = vez.catch(() => {})
+    return vez
+  }
+
+  async function atenderJa({ metodo, url: caminho, headers = {}, corpo = null }) {
+    const url = new URL(caminho || '/', 'http://local')
+    const json = (status, c) => ({ status, json: c })
+    try {
+      bruto = await fonte()
+      const d = dados()
+      if (!d) return url.pathname === '/status' ? json(200, { origem: 'nenhuma' }) : json(503, { erro: 'sem_dados', mensagem: 'Ainda não há dados do sistema integrado.' })
+      altAtual = await armazem.lerAlteracoes()
+      altMudou = false
+      arquivosNovos = []
+      const req = { headers, method: metodo, url: caminho }
+      for (const [m0, re, fn] of rotas) {
+        const m = url.pathname.match(re)
+        if (!m || metodo !== m0) continue
+        // quem chama e se pode: conferido aqui, antes da rota
+        const u = usuarioDa(req, d, alteracoes())
+        const perm = exigida(metodo, url.pathname)
+        if (perm && !u) return json(401, { erro: 'sem_sessao', mensagem: 'Sua sessão terminou. Entre de novo.' })
+        if (perm && perm !== 'sessao' && !pode(u, perm)) return json(403, { erro: 'sem_permissao', mensagem: 'O seu perfil não pode fazer isso.' })
+        const r = fn(d, url.searchParams, m.slice(1).map(decodeURIComponent), metodo === 'GET' ? null : corpo, u, req)
+        if (r instanceof ErroApi) return json(r.status, r.corpo)
+        if (r?.__arquivo) {
+          const arq = await armazem.lerArquivo(r.__arquivo)
+          return arq ? { status: 200, arquivo: arq, tipo: r.tipo } : json(404, { erro: 'sem_arquivo', mensagem: 'Arquivo não encontrado.' })
+        }
+        const [status, saida] = Array.isArray(r) && typeof r[0] === 'number' ? r : [200, r]
+        if (metodo !== 'GET' && perm && perm !== 'sessao' && status < 400) auditar(u, perm, url.pathname, saida?.hash ? { hash: saida.hash, tamanho: saida.tamanho } : null)
+        // arquivos antes das alterações: nunca fica registro apontando para arquivo que não existe
+        for (const [nome, buf] of arquivosNovos) await armazem.gravarArquivo(nome, buf)
+        if (altMudou) await armazem.salvarAlteracoes(altAtual)
+        return json(status, saida)
+      }
+      return json(404, { erro: 'rota_inexistente', mensagem: `${metodo} ${url.pathname}` })
+    } catch (e) {
+      return json(500, { erro: 'falha', mensagem: String(e?.message ?? e) })
+    }
+  }
+
+  return { atender }
+}
+
+/**
+ * API no npm run dev (plugin do Vite): lê os arquivos gerados por `npm run puxar` em
+ * dados-sistema-integrado/fiscalize/ e guarda as alterações em dados-sistema-integrado/fiscalize-local/.
+ */
+export function apiSimulada(raiz = fileURLToPath(new URL('..', import.meta.url))) {
+  const pasta = join(raiz, 'dados-sistema-integrado', 'fiscalize')
+  const pastaLocal = join(raiz, 'dados-sistema-integrado', 'fiscalize-local')
+  const arqAlteracoes = join(pastaLocal, 'alteracoes.json')
+  /** Arquivos das evidências: um por hash, fora do JSON. Nunca sobrescritos. */
+  const pastaEvidencias = join(pastaLocal, 'evidencias')
+  let naRede = false // servidor aberto para a rede local (npm run dev:rede)?
+
+  const api = criarApi({
+    // recarrega quando `npm run puxar`/`converter` regrava os arquivos
+    fonte: async () => {
+      const marca = join(pasta, '_resumo.json')
+      if (!existsSync(marca)) return null
+      return { versao: statSync(marca).mtimeMs, ler: (nome) => JSON.parse(readFileSync(join(pasta, `${nome}.json`), 'utf8')) }
+    },
+    armazem: {
+      lerAlteracoes: async () => {
+        try {
+          return JSON.parse(readFileSync(arqAlteracoes, 'utf8'))
+        } catch {
+          return null
+        }
+      },
+      salvarAlteracoes: async (alt) => {
+        mkdirSync(pastaLocal, { recursive: true })
+        writeFileSync(arqAlteracoes, JSON.stringify(alt, null, 1))
+      },
+      lerArquivo: async (nome) => {
+        const arq = join(pastaEvidencias, nome)
+        return existsSync(arq) ? readFileSync(arq) : null
+      },
+      gravarArquivo: async (nome, buf) => {
+        mkdirSync(pastaEvidencias, { recursive: true })
+        if (!existsSync(join(pastaEvidencias, nome))) writeFileSync(join(pastaEvidencias, nome), buf, { flag: 'wx' })
+      },
+    },
+    naRede: () => naRede,
+    enderecos: enderecosRede,
+  })
+
   return {
     name: 'fiscalize-api-simulada',
     configureServer(server) {
       const h = server.config.server.host
       naRede = h === true || h === '0.0.0.0' || h === '::'
       server.middlewares.use('/api/v1', async (req, res) => {
-        const url = new URL(req.url ?? '/', 'http://local')
-        const enviar = (status, corpo) => {
-          res.statusCode = status
-          res.setHeader('Content-Type', 'application/json; charset=utf-8')
-          res.end(JSON.stringify(corpo))
+        const caminho = new URL(req.url ?? '/', 'http://local').pathname
+        const corpo = req.method === 'GET' ? null : await lerCorpo(req, req.method === 'POST' && /\/evidencias$/.test(caminho) ? 25e6 : 1e6)
+        const r = await api.atender({ metodo: req.method, url: req.url ?? '/', headers: req.headers, corpo })
+        res.statusCode = r.status
+        if (r.arquivo) {
+          res.setHeader('Content-Type', r.tipo)
+          res.setHeader('Cache-Control', 'private, max-age=3600')
+          res.setHeader('X-Content-Type-Options', 'nosniff')
+          return res.end(r.arquivo)
         }
-        try {
-          const d = dados()
-          if (!d) return url.pathname === '/status' ? enviar(200, { origem: 'nenhuma' }) : enviar(503, { erro: 'sem_dados', mensagem: 'Rode npm run puxar.' })
-          for (const [metodo, re, fn] of rotas) {
-            const m = url.pathname.match(re)
-            if (!m || req.method !== metodo) continue
-            // quem chama e se pode: conferido aqui, antes da rota
-            const u = usuarioDa(req, d, alteracoes())
-            const perm = exigida(metodo, url.pathname)
-            if (perm && !u) return enviar(401, { erro: 'sem_sessao', mensagem: 'Sua sessão terminou. Entre de novo.' })
-            if (perm && perm !== 'sessao' && !pode(u, perm)) return enviar(403, { erro: 'sem_permissao', mensagem: 'O seu perfil não pode fazer isso.' })
-            const corpo = metodo === 'GET' ? null : await lerCorpo(req, metodo === 'POST' && /\/evidencias$/.test(url.pathname) ? 25e6 : 1e6)
-            const r = fn(d, url.searchParams, m.slice(1).map(decodeURIComponent), corpo, u, req)
-            if (r instanceof ErroApi) return enviar(r.status, r.corpo)
-            if (r?.__arquivo) {
-              if (!existsSync(r.__arquivo)) return enviar(404, { erro: 'sem_arquivo', mensagem: 'Arquivo não encontrado.' })
-              res.statusCode = 200
-              res.setHeader('Content-Type', r.tipo)
-              res.setHeader('Cache-Control', 'private, max-age=3600')
-              res.setHeader('X-Content-Type-Options', 'nosniff')
-              return res.end(readFileSync(r.__arquivo))
-            }
-            const [status, saida] = Array.isArray(r) && typeof r[0] === 'number' ? r : [200, r]
-            if (metodo !== 'GET' && perm && perm !== 'sessao' && status < 400) auditar(u, perm, url.pathname, saida?.hash ? { hash: saida.hash, tamanho: saida.tamanho } : null)
-            return enviar(status, saida)
-          }
-          enviar(404, { erro: 'rota_inexistente', mensagem: `${req.method} ${url.pathname}` })
-        } catch (e) {
-          enviar(500, { erro: 'falha', mensagem: String(e?.message ?? e) })
-        }
+        res.setHeader('Content-Type', 'application/json; charset=utf-8')
+        res.end(JSON.stringify(r.json))
       })
     },
   }
