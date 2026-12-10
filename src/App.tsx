@@ -12,6 +12,7 @@ import { EscolherPerfil } from './pages/EscolherPerfil'
 import { cadastroPendente } from './data/base'
 import { useStore } from './data/store'
 import { Fiscais } from './pages/Fiscais'
+import { Home } from './pages/Home'
 import { Locais } from './pages/Locais'
 import { MinhaEmpresa } from './pages/MinhaEmpresa'
 import { Ocorrencias } from './pages/Ocorrencias'
@@ -25,12 +26,12 @@ import { Vistorias } from './pages/Vistorias'
 
 /**
  * Começo da gestão: enquanto o responsável não terminou o cadastro da empresa
- * (segmentos, fiscais, estabelecimentos), ele cai no cadastro antes do "Ao vivo".
+ * (segmentos, fiscais, estabelecimentos), ele cai no cadastro antes do Início.
  */
 function Inicio() {
   const { perfil } = useStore()
   const responsavel = perfil?.papel === 'central' || perfil?.papel === 'gerente'
-  return responsavel && cadastroPendente() ? <Navigate to="/empresa" replace /> : <Painel />
+  return responsavel && cadastroPendente() ? <Navigate to="/empresa" replace /> : <Home />
 }
 
 export function App() {
@@ -71,6 +72,7 @@ export function App() {
     <Shell>
       <Routes>
         <Route path="/" element={<Inicio />} />
+        <Route path="/ao-vivo" element={<Painel />} />
         <Route path="/empresa" element={<MinhaEmpresa />} />
         <Route path="/checklists" element={<Checklists />} />
         <Route path="/checklists/biblioteca" element={<Biblioteca />} />
@@ -88,7 +90,7 @@ export function App() {
         {campo.map(([path, el]) => (
           <Route key={path} path={path} element={<FiscalShell previa>{el}</FiscalShell>} />
         ))}
-        <Route path="*" element={<Painel />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Shell>
   )
