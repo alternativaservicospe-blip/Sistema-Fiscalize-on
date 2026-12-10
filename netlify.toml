@@ -1,0 +1,8 @@
+# Netlify: o site (dist/) e a API online (netlify/functions/api.mjs em /api/v1).
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"

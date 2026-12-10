@@ -12,6 +12,7 @@ import {
   sessao,
   vaiACampo,
   vistoriasIniciais,
+  precisaRecarregar,
   type Pessoa,
 } from './base'
 import type { Evento, ProgressoCampo, RespostaCampo, Vistoria } from './types'
@@ -83,13 +84,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [erro, setErro] = useState<string | null>(null)
   const [perfil, setPerfil] = useState<Pessoa | null>(lerPerfil)
   const entrar = useCallback((id: string, modo: 'gestao' | 'campo' = 'gestao') => {
-    setPerfil(comoPerfil(id, modo))
     try {
       localStorage.setItem(CHAVE_PERFIL, id)
       localStorage.setItem(CHAVE_MODO, modo)
     } catch {
       /* perfil vale só nesta aba */
     }
+    // online, os dados só vêm depois do login: recarrega para montar o app com eles
+    if (precisaRecarregar()) return window.location.reload()
+    setPerfil(comoPerfil(id, modo))
   }, [])
   const sair = useCallback(() => {
     sessao.limpar()

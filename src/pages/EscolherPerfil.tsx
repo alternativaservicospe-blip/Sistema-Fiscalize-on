@@ -1,7 +1,7 @@
 import { ArrowLeft, Building2, ClipboardCheck, KeyRound, LayoutDashboard, LogIn, UserRound } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Marca } from '../components/Shell'
-import { auth, sessao, CENTRAL, empresa, EMPRESA, ORIGEM, pessoas, type Conta, type Pessoa } from '../data/base'
+import { auth, sessao, CENTRAL, empresa, EMPRESA, ONLINE, ORIGEM, pessoas, type Conta, type Pessoa } from '../data/base'
 import { AREAS } from '../data/segmentos'
 import { useStore } from '../data/store'
 
@@ -101,7 +101,7 @@ function Portas({ escolher }: { escolher: (p: Porta) => void }) {
           </span>
         </button>
       </div>
-      {comApi() && !EMPRESA && (
+      {comApi() && !ONLINE && !EMPRESA && (
         <button type="button" className="login-novo" onClick={() => escolher('cadastro')}>
           <Building2 size={18} aria-hidden="true" />
           <span>
@@ -175,13 +175,15 @@ function Formulario({ porta, voltar, entrar }: { porta: 'gestao' | 'fiscal'; vol
         selo={porta === 'gestao' ? 'Gestão' : 'Fiscal'}
         titulo={porta === 'gestao' ? 'Entrar na gestão' : 'Entrar como fiscal'}
         sub={
-          porta === 'gestao'
+          ONLINE
+            ? 'Use o mesmo e-mail e a mesma senha do sistema integrado.'
+            : porta === 'gestao'
             ? 'Gestor, gerente, autônomo e supervisor acompanham os fiscais e montam os checklists.'
             : 'Use o e-mail e a senha que o responsável da sua empresa cadastrou. Autônomo que também fiscaliza entra aqui com a própria conta.'
         }
       />
 
-      {comApi() && (
+      {comApi() && !ONLINE && (
         <div className="seg login-modo" role="tablist" aria-label="Forma de entrar">
           <button type="button" role="tab" aria-selected={modo === 'email'} onClick={() => setModo('email')}>
             E-mail e senha
