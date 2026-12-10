@@ -27,7 +27,22 @@ const RAIO_PADRAO_M = 50
  *   (lerAlteracoes, salvarAlteracoes, lerArquivo, gravarArquivo).
  * No npm run dev os dois são pastas do disco (apiSimulada, abaixo); no Netlify, outra fonte.
  */
-export function criarApi({ fonte, armazem, naRede = () => false, enderecos = () => [] }) {
+export function criarApi({
+  fonte,
+  armazem,
+  naRede = () => false,
+  enderecos = () => [],
+  // ---- versão online (Netlify) ----
+  /** toda leitura exige sessão, menos /status e os links públicos de relatório */
+  exigirLogin = false,
+  /**
+   * Login por outro sistema (o sistema integrado): async (email, senha) →
+   * { pessoaId, nome, email, papel, expiraEm, tokenExterno } ou { erro: mensagem }.
+   */
+  entrarExterno = null,
+  /** rotas assíncronas próprias do ambiente: [metodo, regex, async (ctx) => resposta] */
+  rotasExtras = [],
+}) {
   let cache = null
   let versao = null
   /** dados do pedido atual (carregados antes da rota, que é síncrona) */
@@ -213,23 +228,25 @@ export function criarApi({ fonte, armazem, naRede = () => false, enderecos = () 
   const hashToken = (tk) => createHash('sha256').update(String(tk)).digest('hex')
   const HORAS_SESSAO = 12
   /** Abre uma sessão: o token vai para o navegador, aqui fica só o hash dele. */
-  function abrirSessao(alt, pessoaId) {
+  function abrirSessao(alt, pessoaId, extra = {}) {
     const token = randomBytes(32).toString('hex')
     const agora = Date.now()
     alt.sessoes = (alt.sessoes ?? []).filter((s) => s.expiraEm > agora)
-    alt.sessoes.push({ hash: hashToken(token), pessoaId, criadaEm: agora, expiraEm: agora + HORAS_SESSAO * 3600e3 })
+    alt.sessoes.push({ hash: hashToken(token), pessoaId, criadaEm: agora, expiraEm: agora + HORAS_SESSAO * 3600e3, ...extra })
     return token
   }
+  const sessaoDoToken = (alt, tk) => (tk ? (alt.sessoes ?? []).find((x) => x.hash === hashToken(tk) && x.expiraEm > Date.now()) ?? null : null)
+  const tokenDo = (req) => String(req.headers.authorization ?? '').replace(/^Bearer\s+/i, '') || new URL(req.url ?? '/', 'http://local').searchParams.get('t') || ''
   /** Quem está chamando, a partir do token (cabeçalho Authorization: Bearer ...). */
   function usuarioDa(req, d, alt) {
-    const tk = String(req.headers.authorization ?? '').replace(/^Bearer\s+/i, '') || new URL(req.url ?? '/', 'http://local').searchParams.get('t') || ''
-    if (!tk) return null
-    const s = (alt.sessoes ?? []).find((x) => x.hash === hashToken(tk) && x.expiraEm > Date.now())
+    const s = sessaoDoToken(alt, tokenDo(req))
     if (!s) return null
+    // login pelo sistema integrado: quem é e o papel vêm da própria sessão
+    if (s.externo) return { id: s.pessoaId, nome: s.nome, papel: s.papel }
     if (s.pessoaId === 'central') return { id: 'central', nome: 'Administrador', papel: 'central' }
     const c = alt.contas.find((x) => x.pessoaId === s.pessoaId)
     if (c) return { id: c.pessoaId, nome: c.nome, papel: c.papel, fiscaliza: !!c.fiscaliza, empresaId: c.empresaId ?? alt.empresa?.id ?? null }
-    const p = d.pessoas.find((x) => x.id === s.pessoaId)
+    const p = d?.pessoas.find((x) => x.id === s.pessoaId)
     return p ? { id: p.id, nome: p.nome, papel: p.papel } : null
   }
   /** Registro de auditoria: quem, quando, o quê. Nunca guarda senha, token ou corpo inteiro. */
@@ -744,8 +761,14 @@ export function criarApi({ fonte, armazem, naRede = () => false, enderecos = () 
       enderecosRede: enderecos(),
       naRede: naRede(),
       toleranciaAtrasoMin: 60,
+      exigeLogin: exigirLogin,
     })],
-    ['GET', /^\/pessoas$/, (d) => [...d.pessoas, ...alteracoes().contas.map(pessoaDaConta)]],
+    ['GET', /^\/pessoas$/, (d) => {
+      const alt = alteracoes()
+      const ids = new Set(d.pessoas.map((p) => p.id))
+      const externos = (alt.externos ?? []).filter((c) => !ids.has(c.pessoaId)).map(pessoaDaConta)
+      return [...d.pessoas, ...alt.contas.map(pessoaDaConta), ...externos]
+    }],
     ['GET', /^\/fiscais$/, (d) => [...d.fiscais, ...alteracoes().contas.filter((c) => c.papel === 'fiscal' || c.fiscaliza).map(fiscalDaConta)]],
 
     // ── empresa: o responsável cria a conta e cadastra a empresa, os estabelecimentos e os fiscais ──
@@ -1588,17 +1611,61 @@ export function criarApi({ fonte, armazem, naRede = () => false, enderecos = () 
     try {
       bruto = await fonte()
       const d = dados()
-      if (!d) return url.pathname === '/status' ? json(200, { origem: 'nenhuma' }) : json(503, { erro: 'sem_dados', mensagem: 'Ainda não há dados do sistema integrado.' })
       altAtual = await armazem.lerAlteracoes()
       altMudou = false
       arquivosNovos = []
       const req = { headers, method: metodo, url: caminho }
+      const salvar = async () => {
+        // arquivos antes das alterações: nunca fica registro apontando para arquivo que não existe
+        for (const [nome, buf] of arquivosNovos) await armazem.gravarArquivo(nome, buf)
+        if (altMudou) await armazem.salvarAlteracoes(altAtual)
+      }
+
+      // rotas próprias do ambiente (ex.: sincronizar com o sistema integrado)
+      for (const [m0, re, fn] of rotasExtras) {
+        const m = url.pathname.match(re)
+        if (!m || metodo !== m0) continue
+        const alt = alteracoes()
+        const sessao = sessaoDoToken(alt, tokenDo(req))
+        const u = usuarioDa(req, d, alt)
+        const r = await fn({ d, u, sessao, corpo, query: url.searchParams, params: m.slice(1), alteracoes, gravar })
+        if (r instanceof ErroApi) return json(r.status, r.corpo)
+        await salvar()
+        return json(200, r)
+      }
+
+      // login pelo sistema integrado
+      if (entrarExterno && metodo === 'POST' && url.pathname === '/auth/entrar') {
+        const email = normEmail(corpo?.email)
+        const senha = String(corpo?.senha ?? '')
+        if (!email || !senha) return json(422, { erro: 'credenciais', mensagem: 'Informe e-mail e senha.' })
+        const r = await entrarExterno(email, senha)
+        if (!r || r.erro) return json(401, { erro: 'credenciais', mensagem: r?.erro ?? 'E-mail ou senha incorretos.' })
+        const alt = alteracoes()
+        const conta = { pessoaId: r.pessoaId, nome: r.nome, email: r.email ?? email, papel: r.papel, empresaId: null, primeiroAcesso: false }
+        alt.externos = [...(alt.externos ?? []).filter((c) => c.pessoaId !== r.pessoaId), conta]
+        const token = abrirSessao(alt, r.pessoaId, { externo: r.tokenExterno, nome: r.nome, papel: r.papel, ...(r.expiraEm ? { expiraEm: Math.min(r.expiraEm, Date.now() + HORAS_SESSAO * 3600e3) } : {}) })
+        gravar(alt)
+        await salvar()
+        return json(200, { ...conta, token })
+      }
+
+      // online, as contas são as do sistema integrado: nada de usuário de teste sem senha nem cadastro local
+      if (exigirLogin && /^\/(auth\/teste|auth\/senha|empresa\/conta)$/.test(url.pathname))
+        return json(403, { erro: 'indisponivel', mensagem: 'Entre com o e-mail e a senha do sistema integrado.' })
+
+      if (!d) {
+        if (url.pathname !== '/status') return json(503, { erro: 'sem_dados', mensagem: 'Ainda não há dados do sistema integrado.' })
+        // online: o app abre na entrada; depois do login, a primeira cópia é feita
+        return json(200, exigirLogin ? { origem: 'sistema-integrado', semDados: true, exigeLogin: true, sincronizadoEm: null, hoje: hojeISO(), agora: agoraISO(), raioPadraoM: RAIO_PADRAO_M, enderecosRede: [], naRede: false, toleranciaAtrasoMin: 60 } : { origem: 'nenhuma' })
+      }
       for (const [m0, re, fn] of rotas) {
         const m = url.pathname.match(re)
         if (!m || metodo !== m0) continue
         // quem chama e se pode: conferido aqui, antes da rota
         const u = usuarioDa(req, d, alteracoes())
-        const perm = exigida(metodo, url.pathname)
+        const livre = url.pathname === '/status' || url.pathname.startsWith('/publico/') || (metodo === 'POST' && url.pathname === '/auth/entrar')
+        const perm = exigida(metodo, url.pathname) ?? (exigirLogin && !livre ? 'sessao' : null)
         if (perm && !u) return json(401, { erro: 'sem_sessao', mensagem: 'Sua sessão terminou. Entre de novo.' })
         if (perm && perm !== 'sessao' && !pode(u, perm)) return json(403, { erro: 'sem_permissao', mensagem: 'O seu perfil não pode fazer isso.' })
         const r = fn(d, url.searchParams, m.slice(1).map(decodeURIComponent), metodo === 'GET' ? null : corpo, u, req)
@@ -1609,18 +1676,18 @@ export function criarApi({ fonte, armazem, naRede = () => false, enderecos = () 
         }
         const [status, saida] = Array.isArray(r) && typeof r[0] === 'number' ? r : [200, r]
         if (metodo !== 'GET' && perm && perm !== 'sessao' && status < 400) auditar(u, perm, url.pathname, saida?.hash ? { hash: saida.hash, tamanho: saida.tamanho } : null)
-        // arquivos antes das alterações: nunca fica registro apontando para arquivo que não existe
-        for (const [nome, buf] of arquivosNovos) await armazem.gravarArquivo(nome, buf)
-        if (altMudou) await armazem.salvarAlteracoes(altAtual)
+        await salvar()
         return json(status, saida)
       }
       return json(404, { erro: 'rota_inexistente', mensagem: `${metodo} ${url.pathname}` })
     } catch (e) {
+      // conflito de gravação (outra instância gravou antes): quem chamou tenta de novo
+      if (e?.repetir) throw e
       return json(500, { erro: 'falha', mensagem: String(e?.message ?? e) })
     }
   }
 
-  return { atender }
+  return { atender, erro }
 }
 
 /**
