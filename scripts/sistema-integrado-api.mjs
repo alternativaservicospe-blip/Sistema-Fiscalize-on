@@ -1,6 +1,6 @@
 // Cliente da API do sistema integrado (Netlify Function de lá), usado pela versão online.
 // Tudo passa por POST {SI_API_URL} com { acao, token, dados } e volta { sucesso, dados, mensagem }.
-// O Fiscalize ON não conhece chave do Supabase: entra com o login da pessoa e usa o token dela.
+// O Fiscalize ON não conhece chave do Supabase: entra com um usuário de serviço de lá e usa o token dele.
 
 export const SI_API_PADRAO = 'https://sistemaalternativa.netlify.app/.netlify/functions/api'
 /** linhas por página na ação fiscalize_exportar (a resposta da function tem limite de ~6 MB) */
@@ -40,7 +40,7 @@ export function clienteSistemaIntegrado(url = SI_API_PADRAO, { tempoMs = 9000 } 
   }
 
   return {
-    /** Login clássico (sem o campo "sistema", que leva para a central de sistemas). */
+    /** Login clássico do usuário de serviço (sem o campo "sistema", que leva para a central de sistemas). */
     async entrar(email, senha) {
       return chamar('login', '', { email, senha })
     },
@@ -58,18 +58,4 @@ export function clienteSistemaIntegrado(url = SI_API_PADRAO, { tempoMs = 9000 } 
       return { linhas, fim: d?.fim ?? linhas.length < limite }
     },
   }
-}
-
-/**
- * Papel no Fiscalize ON a partir do perfil e do nível do sistema integrado.
- * null = o perfil não usa o Fiscalize ON.
- */
-export function papelDoSistemaIntegrado({ perfil, nivel } = {}) {
-  const p = String(perfil ?? '').trim().toLowerCase()
-  const n = String(nivel ?? '').trim().toLowerCase()
-  if (p === 'fiscal') return 'fiscal'
-  if (p === 'supervisor') return 'supervisor'
-  if (p === 'gerente') return 'gerente'
-  if (['adm', 'admin', 'administrador', 'diretor', 'diretoria', 'master'].includes(p) || ['admin', 'administrador', 'master'].includes(n)) return 'central'
-  return null
 }

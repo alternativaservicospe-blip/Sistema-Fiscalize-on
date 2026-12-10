@@ -1,6 +1,8 @@
 // /api/v1 online: o mesmo contrato do `npm run dev`, ligado ao sistema integrado.
-// Configuração no Netlify (Site configuration → Environment variables), opcional:
-//   SI_API_URL  endereço da API do sistema integrado (padrão: sistemaalternativa.netlify.app)
+// Configuração no Netlify (Project configuration → Environment variables):
+//   SI_EMAIL, SI_SENHA  usuário de serviço do sistema integrado que busca os dados
+//                       (perfil ADM, GERENTE ou SUPERVISOR: os que podem usar fiscalize_exportar)
+//   SI_API_URL          opcional: endereço da API de lá (padrão: sistemaalternativa.netlify.app)
 import { getStore } from '@netlify/blobs'
 import { criarApiOnline } from '../../scripts/fiscalize-online.mjs'
 import { clienteSistemaIntegrado, SI_API_PADRAO } from '../../scripts/sistema-integrado-api.mjs'
@@ -11,6 +13,8 @@ export default async (req) => {
   api ??= criarApiOnline({
     store: getStore({ name: 'fiscalize', consistency: 'strong' }),
     si: clienteSistemaIntegrado(process.env.SI_API_URL || SI_API_PADRAO),
+    siEmail: process.env.SI_EMAIL ?? '',
+    siSenha: process.env.SI_SENHA ?? '',
   })
   const url = new URL(req.url)
   const caminho = url.pathname.replace(/^\/api\/v1/, '') + url.search
