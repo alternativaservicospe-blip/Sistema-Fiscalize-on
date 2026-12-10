@@ -56,8 +56,58 @@
 
 html {
   -webkit-text-size-adjust: 100%;
-  scrollbar-color: oklch(0.21 0.008 95 / 0.35) transparent;
-  scrollbar-width: thin;
+}
+
+/* Barra de rolagem: etiqueta amarela. Ao passar o mouse vira fita de vistoria
+   (listras), e ao arrastar ganha contorno de tinta. */
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: var(--tag);
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background-clip: padding-box;
+  box-shadow: inset 0 0 0 1px oklch(0.21 0.008 95 / 0.18);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  border-width: 1px;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent 0 5px,
+    oklch(0.21 0.008 95 / 0.22) 5px 8px
+  );
+  box-shadow: inset 0 0 0 1px oklch(0.21 0.008 95 / 0.35), 0 0 8px oklch(0.88 0.18 95 / 0.7);
+}
+
+::-webkit-scrollbar-thumb:active {
+  border-width: 1px;
+  background-color: var(--tag-press);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent 0 5px,
+    oklch(0.21 0.008 95 / 0.4) 5px 8px
+  );
+  box-shadow: inset 0 0 0 2px oklch(0.21 0.008 95);
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* Firefox não tem os seletores acima: fica amarelo liso. */
+@supports not selector(::-webkit-scrollbar) {
+  html {
+    scrollbar-color: var(--tag) transparent;
+    scrollbar-width: thin;
+  }
 }
 
 body {

@@ -31,7 +31,6 @@ body:has(.shell) {
   background: var(--ground);
   color: var(--ink);
   color-scheme: dark;
-  scrollbar-color: oklch(0.5 0.01 95) transparent;
 }
 
 /* o que continua sendo papel amarelo volta aos valores de tinta sobre etiqueta */
@@ -131,7 +130,6 @@ body:has(.shell) {
   display: grid;
   gap: 6px;
   align-content: start;
-  scrollbar-width: thin;
 }
 
 .vivo-lista button {
