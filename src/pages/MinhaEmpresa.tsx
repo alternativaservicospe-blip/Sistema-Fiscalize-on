@@ -7,7 +7,7 @@ import { SemApi } from '../components/SemApi'
 import { SeletorSegmentos } from '../components/SeletorSegmentos'
 import { modeloDaBiblioteca } from '../data/biblioteca'
 import { modeloSugerido } from '../data/segmentos'
-import { api, empresa as apiEmpresa, locais, ONLINE, ORIGEM, SEGMENTOS, supervisao, type Conta, type Empresa, type Envio, type ModeloChecklist } from '../data/base'
+import { api, empresa as apiEmpresa, locais, ORIGEM, SEGMENTOS, supervisao, type Conta, type Empresa, type Envio, type ModeloChecklist } from '../data/base'
 import { fiscalPorId, useStore } from '../data/store'
 import type { Local } from '../data/types'
 
@@ -51,13 +51,6 @@ export function MinhaEmpresa() {
   if (erro) return <p className="note bad">{erro}</p>
   if (!dados) return <p className="note">Carregando…</p>
 
-  if (!dados.empresa && ONLINE)
-    return (
-      <div className="sheet empty">
-        <strong>A empresa vem do sistema integrado</strong>
-        No Fiscalize ON online, a equipe e os estabelecimentos são os do sistema integrado. Para incluir ou mudar alguém ou algum local, use o sistema integrado: a mudança aparece aqui na próxima atualização da cópia.
-      </div>
-    )
   if (!dados.empresa)
     return (
       <div className="emp-vazio sheet">

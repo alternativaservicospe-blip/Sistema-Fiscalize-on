@@ -1,23 +1,30 @@
-# Fiscalize ON online (Netlify), ligado ao sistema integrado
+# Fiscalize ON online (Netlify)
 
 O site publicado não depende de `npm run dev`. A API `/api/v1` roda como Netlify Function (`netlify/functions/api.mjs`).
 
+O Fiscalize ON é um **produto autônomo**: tem os próprios usuários, o próprio cadastro de empresa e o próprio login. O sistema integrado só **fornece dados** (fiscais, locais, checklists, vistorias, ocorrências), num sentido só: de lá para cá.
+
 ## Como funciona
 
-1. **Login:** a pessoa entra com o mesmo e-mail e a mesma senha do sistema integrado. A função chama a ação `login` de lá e guarda o token de lá só no servidor. O navegador recebe apenas o token do Fiscalize ON.
-2. **Dados:** depois do login, se não houver cópia ou se ela tiver mais de 30 minutos, o app copia os dados pela ação `fiscalize_exportar`, em páginas de 500 linhas. A cópia é feita em várias chamadas, porque cada função tem cerca de 10 s. Depois ela é convertida com o mesmo conversor do computador e guardada no Netlify Blobs.
-3. **O que é do Fiscalize ON** (checklists montados, agendamentos, ocorrências, evidências, auditoria): também no Netlify Blobs. A gravação é condicional, para duas instâncias da função não apagarem o trabalho uma da outra.
-4. **Sem login, nada é lido.** Só `/status` e os links públicos de relatório respondem sem sessão. O usuário de teste e o cadastro local de contas ficam desligados online.
+1. **Cadastro e login:** iguais aos do `npm run dev`. O responsável cadastra a empresa em "Primeira vez aqui? Cadastre a sua empresa" e depois cria o acesso dos fiscais (e-mail e senha provisória). Só existe uma empresa por ambiente. Depois do primeiro cadastro, o botão some da entrada.
+2. **Dados do sistema integrado:** depois do login, se não houver cópia ou se ela tiver mais de 30 minutos, o app atualiza os dados pela ação `fiscalize_exportar`, em páginas de 500 linhas e em várias chamadas (cada função tem cerca de 10 s). A função entra no sistema integrado com um **usuário de serviço**, nunca com o login de quem usa o Fiscalize ON. Os dados convertidos ficam no Netlify Blobs.
+3. **O que é do Fiscalize ON** (empresa, contas, checklists, agendamentos, ocorrências, evidências, auditoria): também no Netlify Blobs, com gravação condicional, para duas instâncias da função não apagarem o trabalho uma da outra.
+4. **Sem login, nada é lido.** Só `/status` (sem dados), os links públicos de relatório, o login, a troca da senha provisória e o cadastro da empresa respondem sem sessão. O "usuário de teste" (entrar sem senha) existe só no computador.
 
-## O que precisa existir
+## Configuração no Netlify
 
-- **A ação `fiscalize_exportar` publicada no sistema integrado** (PR #1022 do Sistema-integrado-alternativa, que espera a revisão do Andrey). Sem ela, o login funciona, mas a cópia falha e o app mostra o motivo.
-- **Quem faz a primeira cópia:** ADM, GERENTE ou SUPERVISOR. Fiscal não tem permissão para exportar. Um fiscal só consegue usar o app depois que alguém da gestão entrou pelo menos uma vez.
-- **Netlify:** o site precisa publicar a partir deste repositório. O `netlify.toml` já define build (`npm run build`), pasta (`dist`) e funções. O Netlify Blobs não precisa de configuração.
-- **Opcional:** a variável de ambiente `SI_API_URL`, se o endereço da API do sistema integrado mudar. O padrão é `https://sistemaalternativa.netlify.app/.netlify/functions/api`.
+Em **Project configuration → Environment variables** do projeto `fiscalize-on`:
+
+| Variável | Valor |
+| --- | --- |
+| `SI_EMAIL` | e-mail de um usuário do sistema integrado com perfil **ADM, GERENTE ou SUPERVISOR** (os que podem usar `fiscalize_exportar`). O ideal é um usuário só para isso. |
+| `SI_SENHA` | a senha desse usuário |
+| `SI_API_URL` | opcional. O padrão é `https://sistemaalternativa.netlify.app/.netlify/functions/api` |
+
+Depois de salvar, faça um novo deploy (Deploys → Trigger deploy) para a função ler as variáveis. Sem elas, o app funciona (cadastro, login, checklists), mas mostra no rodapé que não conseguiu atualizar os dados.
 
 ## Limites conhecidos
 
-- Edições e exclusões feitas no sistema integrado aparecem na próxima cópia completa (a cada 30 minutos, quando alguém entra). As tabelas de lá não têm coluna de data de atualização.
+- Edições e exclusões feitas no sistema integrado aparecem na próxima atualização da cópia, porque as tabelas de lá não têm coluna de data de atualização.
 - Arquivos de evidência acima de ~6 MB não passam pela função (é limite do Netlify).
-- Alterações feitas no Fiscalize ON não voltam para o sistema integrado.
+- O que é feito no Fiscalize ON não volta para o sistema integrado.

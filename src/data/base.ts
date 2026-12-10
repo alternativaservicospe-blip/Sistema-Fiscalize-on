@@ -74,6 +74,10 @@ export let ONLINE = false
 export let DADOS_CARREGADOS = false
 /** Depois do login, a página recarrega para montar o app com os dados. */
 export const precisaRecarregar = () => ONLINE && !DADOS_CARREGADOS
+/** Online: a última tentativa de atualizar a cópia do sistema integrado falhou (motivo). */
+export let AVISO_COPIA: string | null = null
+/** Já existe empresa cadastrada? (online, sabido antes do login, pelo /status) */
+export let EMPRESA_EXISTE = false
 /** Online, a cópia do sistema integrado é refeita quando está mais velha que isso. */
 const COPIA_VELHA_MS = 30 * 60e3
 export let SINCRONIZADO_EM: string | null = null
@@ -170,20 +174,18 @@ export async function carregarBase(): Promise<void> {
   }
   if (status.exigeLogin) {
     ONLINE = true
+    EMPRESA_EXISTE = !!status.empresaCadastrada
     ORIGEM = 'sistema-integrado'
     HOJE = { iso: status.hoje, rotulo: rotuloDia(status.hoje), mesAtual: Number(status.hoje.slice(5, 7)) - 1 }
-    // sem sessão: o app abre na entrada (login do sistema integrado) e carrega os dados depois
+    // sem sessão: o app abre na entrada (login e cadastro do Fiscalize ON) e carrega os dados depois
     if (!sessao.ativa()) return
     const velha = !status.sincronizadoEm || Date.now() - new Date(status.sincronizadoEm).getTime() > COPIA_VELHA_MS
     if (status.semDados || velha) {
       const falha = await sincronizarComAndamento(!status.semDados)
       if (falha === 'sem_sessao') return void sessao.limpar()
-      if (falha && status.semDados) {
-        ORIGEM = 'demo'
-        MOTIVO_DEMO = `Não foi possível copiar os dados do sistema integrado: ${falha}`
-        return
-      }
-      status = await obter<Api.Status>('/status')
+      // sem a cópia nova, o app abre com o que houver (ou vazio): o cadastro não depende dela
+      if (falha) AVISO_COPIA = `Não foi possível atualizar os dados do sistema integrado: ${falha}`
+      else status = await obter<Api.Status>('/status')
     }
   }
   if (status.origem !== 'sistema-integrado') {
@@ -1108,6 +1110,7 @@ declare namespace Api {
     sincronizadoEm: string
     exigeLogin?: boolean
     semDados?: boolean
+    empresaCadastrada?: boolean
     hoje: string
     agora: string
     enderecosRede?: string[]

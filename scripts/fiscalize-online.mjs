@@ -1,9 +1,10 @@
 // Versão online do Fiscalize ON (Netlify Function), sem `npm run dev`.
 //
-// - Login: pelo sistema integrado (mesmo e-mail e senha de lá). O token de lá fica na sessão,
-//   do lado do servidor; o navegador só recebe o token do Fiscalize ON.
+// - Login e cadastro: do próprio Fiscalize ON (produto autônomo), iguais aos do `npm run dev`.
 // - Dados: copiados do sistema integrado pela ação `fiscalize_exportar`, aos poucos (cada chamada
 //   tem ~10 s), convertidos com o mesmo conversor do computador e guardados no Netlify Blobs.
+//   Para isso a função entra no sistema integrado com um usuário de serviço (SI_EMAIL / SI_SENHA,
+//   variáveis de ambiente do Netlify), não com o login de quem usa o Fiscalize ON.
 // - Alterações das telas e arquivos de evidência: Netlify Blobs, com gravação condicional (ETag)
 //   para duas instâncias da função não apagarem o trabalho uma da outra.
 //
@@ -12,7 +13,7 @@
 
 import { criarApi } from './api-simulada.mjs'
 import { converterTabelas, TABELAS_BRUTAS } from './converter-sistema-integrado.mjs'
-import { ErroSistemaIntegrado, papelDoSistemaIntegrado, POR_PAGINA } from './sistema-integrado-api.mjs'
+import { ErroSistemaIntegrado, POR_PAGINA } from './sistema-integrado-api.mjs'
 
 const NOMES_DADOS = ['_resumo', 'pessoas', 'fiscais', 'locais', 'checklists', 'vistorias', 'respostas', 'evidencias', 'ocorrencias', 'laudos']
 /** tempo de trabalho por chamada de sincronização (a função tem ~10 s no total) */
@@ -20,7 +21,7 @@ const FOLGA_MS = 6500
 /** uma cópia parada há mais que isso (ninguém continuou) recomeça do zero */
 const COPIA_ABANDONADA_MS = 15 * 60e3
 
-export function criarApiOnline({ store, si, agora = () => Date.now() }) {
+export function criarApiOnline({ store, si, siEmail = '', siSenha = '', agora = () => Date.now() }) {
   // ---------- dados copiados (fonte) ----------
   let memoria = { versao: null, dados: null }
   async function fonte() {
@@ -58,24 +59,32 @@ export function criarApiOnline({ store, si, agora = () => Date.now() }) {
     },
   }
 
-  // ---------- login pelo sistema integrado ----------
-  async function entrarExterno(email, senha) {
-    let r
-    try {
-      r = await si.entrar(email, senha)
-    } catch (e) {
-      return { erro: e instanceof ErroSistemaIntegrado ? e.message : 'Não foi possível falar com o sistema integrado.' }
-    }
-    const papel = papelDoSistemaIntegrado(r)
-    if (!papel) return { erro: `O perfil "${r?.perfil ?? 'sem perfil'}" não tem acesso ao Fiscalize ON.` }
-    if (!r?.token || !r?.id) return { erro: 'O sistema integrado não devolveu a sessão.' }
+  // ---------- usuário de serviço no sistema integrado ----------
+  let tokenSI = null
+  let tokenSIExpira = 0
+  async function obterTokenSI(renovar = false) {
+    if (!renovar && tokenSI && agora() < tokenSIExpira - 60e3) return tokenSI
+    if (!siEmail || !siSenha) throw new ErroSistemaIntegrado('Falta configurar no Netlify o usuário de serviço do sistema integrado (SI_EMAIL e SI_SENHA).')
+    const r = await si.entrar(siEmail, siSenha)
+    if (!r?.token) throw new ErroSistemaIntegrado('O sistema integrado não devolveu a sessão do usuário de serviço.')
+    tokenSI = r.token
     const expira = Number(r.expiracao)
-    return { pessoaId: String(r.id), nome: r.nome ?? email, email: r.email ?? email, papel, expiraEm: Number.isFinite(expira) && expira > 0 ? expira : null, tokenExterno: r.token }
+    tokenSIExpira = Number.isFinite(expira) && expira > 0 ? expira : agora() + 60 * 60e3
+    return tokenSI
+  }
+  async function pagina(tabela, offset) {
+    try {
+      return await si.exportarPagina(await obterTokenSI(), tabela, offset, POR_PAGINA)
+    } catch (e) {
+      // sessão de lá venceu ou foi derrubada: entra de novo uma vez
+      if (!(e instanceof ErroSistemaIntegrado && e.sessaoExpirada)) throw e
+      return si.exportarPagina(await obterTokenSI(true), tabela, offset, POR_PAGINA)
+    }
   }
 
   // ---------- sincronização em etapas ----------
-  async function sincronizar({ u, sessao, erro }) {
-    if (!u || !sessao?.externo) return erro(401, 'sem_sessao', 'Entre com o login do sistema integrado para sincronizar.')
+  async function sincronizar({ u, erro }) {
+    if (!u) return erro(401, 'sem_sessao', 'Entre para atualizar os dados.')
     const inicio = agora()
     const lido = await store.getWithMetadata('sinc/estado', { type: 'json' })
     let estado = lido?.data ?? null
@@ -97,7 +106,7 @@ export function criarApiOnline({ store, si, agora = () => Date.now() }) {
     try {
       while (estado.etapa === 'copiando' && agora() - inicio < FOLGA_MS) {
         const tabela = TABELAS_BRUTAS[estado.tabela]
-        const { linhas, fim } = await si.exportarPagina(sessao.externo, tabela, estado.offset, POR_PAGINA)
+        const { linhas, fim } = await pagina(tabela, estado.offset)
         const n = estado.paginas[tabela] ?? 0
         await store.setJSON(`sinc/${estado.id}/${tabela}/${n}`, linhas)
         estado.paginas[tabela] = n + 1
@@ -124,7 +133,6 @@ export function criarApiOnline({ store, si, agora = () => Date.now() }) {
         return { pronto: true, sincronizadoEm: resumo.geradoEm, quantidades: resumo.quantidades }
       }
     } catch (e) {
-      if (e instanceof ErroSistemaIntegrado && e.sessaoExpirada) return erro(401, 'sem_sessao', 'A sessão do sistema integrado terminou. Entre de novo.')
       return erro(502, 'sistema_integrado', e?.message ?? String(e))
     }
     return progresso(estado)
@@ -145,7 +153,6 @@ export function criarApiOnline({ store, si, agora = () => Date.now() }) {
     fonte,
     armazem,
     exigirLogin: true,
-    entrarExterno,
     rotasExtras: [['POST', /^\/sincronizar$/, (ctx) => sincronizar({ ...ctx, erro: api.erro })]],
   })
 

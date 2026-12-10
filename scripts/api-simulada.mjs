@@ -35,11 +35,6 @@ export function criarApi({
   // ---- versão online (Netlify) ----
   /** toda leitura exige sessão, menos /status e os links públicos de relatório */
   exigirLogin = false,
-  /**
-   * Login por outro sistema (o sistema integrado): async (email, senha) →
-   * { pessoaId, nome, email, papel, expiraEm, tokenExterno } ou { erro: mensagem }.
-   */
-  entrarExterno = null,
   /** rotas assíncronas próprias do ambiente: [metodo, regex, async (ctx) => resposta] */
   rotasExtras = [],
 }) {
@@ -49,6 +44,8 @@ export function criarApi({
   let bruto = null
 
   function dados() {
+    // online, antes da primeira cópia: dados vazios (o cadastro e o login já funcionam)
+    if (!bruto && exigirLogin) bruto = { versao: 'vazio', ler: (nome) => (nome === '_resumo' ? { geradoEm: null } : []) }
     if (!bruto) return null
     if (cache && bruto.versao === versao) return cache
     versao = bruto.versao
@@ -228,11 +225,11 @@ export function criarApi({
   const hashToken = (tk) => createHash('sha256').update(String(tk)).digest('hex')
   const HORAS_SESSAO = 12
   /** Abre uma sessão: o token vai para o navegador, aqui fica só o hash dele. */
-  function abrirSessao(alt, pessoaId, extra = {}) {
+  function abrirSessao(alt, pessoaId) {
     const token = randomBytes(32).toString('hex')
     const agora = Date.now()
     alt.sessoes = (alt.sessoes ?? []).filter((s) => s.expiraEm > agora)
-    alt.sessoes.push({ hash: hashToken(token), pessoaId, criadaEm: agora, expiraEm: agora + HORAS_SESSAO * 3600e3, ...extra })
+    alt.sessoes.push({ hash: hashToken(token), pessoaId, criadaEm: agora, expiraEm: agora + HORAS_SESSAO * 3600e3 })
     return token
   }
   const sessaoDoToken = (alt, tk) => (tk ? (alt.sessoes ?? []).find((x) => x.hash === hashToken(tk) && x.expiraEm > Date.now()) ?? null : null)
@@ -241,8 +238,6 @@ export function criarApi({
   function usuarioDa(req, d, alt) {
     const s = sessaoDoToken(alt, tokenDo(req))
     if (!s) return null
-    // login pelo sistema integrado: quem é e o papel vêm da própria sessão
-    if (s.externo) return { id: s.pessoaId, nome: s.nome, papel: s.papel }
     if (s.pessoaId === 'central') return { id: 'central', nome: 'Administrador', papel: 'central' }
     const c = alt.contas.find((x) => x.pessoaId === s.pessoaId)
     if (c) return { id: c.pessoaId, nome: c.nome, papel: c.papel, fiscaliza: !!c.fiscaliza, empresaId: c.empresaId ?? alt.empresa?.id ?? null }
@@ -753,7 +748,7 @@ export function criarApi({
   const rotas = [
     ['GET', /^\/status$/, (d) => ({
       origem: 'sistema-integrado',
-      sincronizadoEm: d.resumo.geradoEm,
+      sincronizadoEm: d.resumo?.geradoEm ?? null,
       hoje: hojeISO(),
       agora: agoraISO(),
       raioPadraoM: RAIO_PADRAO_M,
@@ -762,13 +757,11 @@ export function criarApi({
       naRede: naRede(),
       toleranciaAtrasoMin: 60,
       exigeLogin: exigirLogin,
+      semDados: !d.resumo?.geradoEm,
+      // só se existe (nada da empresa): a entrada decide se oferece o cadastro
+      empresaCadastrada: !!alteracoes().empresa,
     })],
-    ['GET', /^\/pessoas$/, (d) => {
-      const alt = alteracoes()
-      const ids = new Set(d.pessoas.map((p) => p.id))
-      const externos = (alt.externos ?? []).filter((c) => !ids.has(c.pessoaId)).map(pessoaDaConta)
-      return [...d.pessoas, ...alt.contas.map(pessoaDaConta), ...externos]
-    }],
+    ['GET', /^\/pessoas$/, (d) => [...d.pessoas, ...alteracoes().contas.map(pessoaDaConta)]],
     ['GET', /^\/fiscais$/, (d) => [...d.fiscais, ...alteracoes().contas.filter((c) => c.papel === 'fiscal' || c.fiscaliza).map(fiscalDaConta)]],
 
     // ── empresa: o responsável cria a conta e cadastra a empresa, os estabelecimentos e os fiscais ──
@@ -1634,37 +1627,20 @@ export function criarApi({
         return json(200, r)
       }
 
-      // login pelo sistema integrado
-      if (entrarExterno && metodo === 'POST' && url.pathname === '/auth/entrar') {
-        const email = normEmail(corpo?.email)
-        const senha = String(corpo?.senha ?? '')
-        if (!email || !senha) return json(422, { erro: 'credenciais', mensagem: 'Informe e-mail e senha.' })
-        const r = await entrarExterno(email, senha)
-        if (!r || r.erro) return json(401, { erro: 'credenciais', mensagem: r?.erro ?? 'E-mail ou senha incorretos.' })
-        const alt = alteracoes()
-        const conta = { pessoaId: r.pessoaId, nome: r.nome, email: r.email ?? email, papel: r.papel, empresaId: null, primeiroAcesso: false }
-        alt.externos = [...(alt.externos ?? []).filter((c) => c.pessoaId !== r.pessoaId), conta]
-        const token = abrirSessao(alt, r.pessoaId, { externo: r.tokenExterno, nome: r.nome, papel: r.papel, ...(r.expiraEm ? { expiraEm: Math.min(r.expiraEm, Date.now() + HORAS_SESSAO * 3600e3) } : {}) })
-        gravar(alt)
-        await salvar()
-        return json(200, { ...conta, token })
-      }
-
-      // online, as contas são as do sistema integrado: nada de usuário de teste sem senha nem cadastro local
-      if (exigirLogin && /^\/(auth\/teste|auth\/senha|empresa\/conta)$/.test(url.pathname))
-        return json(403, { erro: 'indisponivel', mensagem: 'Entre com o e-mail e a senha do sistema integrado.' })
+      // online: nada de usuário de teste sem senha (veria dados reais sem conta)
+      if (exigirLogin && url.pathname === '/auth/teste') return json(403, { erro: 'indisponivel', mensagem: 'Entre com o seu e-mail e senha.' })
 
       if (!d) {
         if (url.pathname !== '/status') return json(503, { erro: 'sem_dados', mensagem: 'Ainda não há dados do sistema integrado.' })
-        // online: o app abre na entrada; depois do login, a primeira cópia é feita
-        return json(200, exigirLogin ? { origem: 'sistema-integrado', semDados: true, exigeLogin: true, sincronizadoEm: null, hoje: hojeISO(), agora: agoraISO(), raioPadraoM: RAIO_PADRAO_M, enderecosRede: [], naRede: false, toleranciaAtrasoMin: 60 } : { origem: 'nenhuma' })
+        return json(200, { origem: 'nenhuma' })
       }
       for (const [m0, re, fn] of rotas) {
         const m = url.pathname.match(re)
         if (!m || metodo !== m0) continue
         // quem chama e se pode: conferido aqui, antes da rota
         const u = usuarioDa(req, d, alteracoes())
-        const livre = url.pathname === '/status' || url.pathname.startsWith('/publico/') || (metodo === 'POST' && url.pathname === '/auth/entrar')
+        // entrada: status, links públicos, login, troca da senha provisória e o cadastro da empresa
+        const livre = url.pathname === '/status' || url.pathname.startsWith('/publico/') || (metodo === 'POST' && /^\/(auth\/entrar|auth\/senha|empresa\/conta)$/.test(url.pathname))
         const perm = exigida(metodo, url.pathname) ?? (exigirLogin && !livre ? 'sessao' : null)
         if (perm && !u) return json(401, { erro: 'sem_sessao', mensagem: 'Sua sessão terminou. Entre de novo.' })
         if (perm && perm !== 'sessao' && !pode(u, perm)) return json(403, { erro: 'sem_permissao', mensagem: 'O seu perfil não pode fazer isso.' })

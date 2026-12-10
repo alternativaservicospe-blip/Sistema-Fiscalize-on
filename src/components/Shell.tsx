@@ -19,7 +19,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
-import { API_LOCAL, ehAutonomo, HOJE, iniciais, ocorrencias, ORIGEM, rotuloPapel, SINCRONIZADO_EM, vaiACampo } from '../data/base'
+import { API_LOCAL, AVISO_COPIA, ehAutonomo, HOJE, iniciais, ocorrencias, ORIGEM, rotuloPapel, SINCRONIZADO_EM, vaiACampo } from '../data/base'
 import { useStore } from '../data/store'
 import { ocorrenciaPendente } from '../data/types'
 import { NovaVistoria } from './NovaVistoria'
@@ -130,7 +130,7 @@ export function Shell({ children }: { children: ReactNode }) {
               ? API_LOCAL
                 ? 'Dados de demonstração: sem conexão com a API do sistema integrado. Tentando conectar…'
                 : 'Versão online de demonstração: dados fictícios. A API do sistema integrado ainda não está publicada.'
-              : `Dados do sistema integrado, cópia de ${SINCRONIZADO_EM ? new Date(SINCRONIZADO_EM).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '—'}. Alterações feitas aqui não voltam para lá.`}
+              : AVISO_COPIA ?? `Dados do sistema integrado, cópia de ${SINCRONIZADO_EM ? new Date(SINCRONIZADO_EM).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '—'}. Alterações feitas aqui não voltam para lá.`}
           </p>
         </div>
 
