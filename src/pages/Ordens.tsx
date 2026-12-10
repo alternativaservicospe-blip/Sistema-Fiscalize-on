@@ -2,6 +2,7 @@ import { CalendarPlus, History, Plus, X } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { fiscais, HOJE, locais, ordensApi, ORIGEM } from '../data/base'
+import { SemApi } from '../components/SemApi'
 import { fiscalPorId, localPorId, useStore } from '../data/store'
 import { ROTULO_ORDEM, ROTULO_PRIORIDADE, type OrdemServico, type Prioridade, type StatusOrdem } from '../data/types'
 
@@ -48,12 +49,7 @@ export function Ordens() {
   const abrir = (id: string | null) => setParams(id ? { os: id } : {})
   const atual = lista?.find((o) => o.id === aberta) ?? null
 
-  if (!comApi)
-    return (
-      <div className="sheet empty">
-        <strong>Ordens de serviço precisam da API local</strong>Rode npm run dev.
-      </div>
-    )
+  if (!comApi) return <SemApi titulo="As ordens de serviço precisam da API" />
 
   return (
     <>
