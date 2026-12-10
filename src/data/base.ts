@@ -63,6 +63,11 @@ export type Origem = 'demo' | 'sistema-integrado'
 export let ORIGEM: Origem = 'demo'
 /** Por que o app ficou na demonstração (null quando os dados vieram da API). */
 export let MOTIVO_DEMO: string | null = null
+/**
+ * A API (scripts/api-simulada.mjs) só existe no `npm run dev`. No site publicado (Netlify,
+ * build estático) não há API: o app é a demonstração e não fica tentando se conectar.
+ */
+export const API_LOCAL = import.meta.env.DEV
 export let SINCRONIZADO_EM: string | null = null
 /** IPs deste computador na rede e se o servidor aceita conexões dela (npm run dev:rede). */
 export let ENDERECOS_REDE: string[] = []
@@ -139,6 +144,8 @@ async function obter<T>(caminho: string): Promise<T> {
   const r = await fetch(API + caminho, { headers: cabecalhos(false) })
   conferirSessao(r)
   if (!r.ok) throw new Error(`${caminho}: HTTP ${r.status}`)
+  // num site estático, a rota cai no index.html: HTML no lugar de JSON é "sem API"
+  if (!(r.headers.get('content-type') ?? '').includes('json')) throw new Error(`${caminho}: a resposta não é da API`)
   return r.json() as Promise<T>
 }
 
@@ -148,7 +155,9 @@ export async function carregarBase(): Promise<void> {
     status = await obter<Api.Status>('/status')
   } catch {
     // sem API (ex.: build estático ou servidor desligado): fica a demonstração
-    MOTIVO_DEMO = 'O servidor da API não respondeu. Confira se o npm run dev está rodando neste computador.'
+    MOTIVO_DEMO = API_LOCAL
+      ? 'O servidor da API não respondeu. Confira se o npm run dev está rodando neste computador.'
+      : 'Esta é a versão online, só com dados de demonstração. A API do sistema integrado ainda não está publicada: por enquanto ela só roda no computador, com npm run dev.'
     return
   }
   if (status.origem !== 'sistema-integrado') {
@@ -238,14 +247,15 @@ export async function carregarBase(): Promise<void> {
  * página: o app é montado com os dados certos sem a pessoa precisar perceber nada.
  */
 export function vigiarApi(intervaloMs = 5000) {
-  if (ORIGEM !== 'demo') return
+  if (ORIGEM !== 'demo' || !API_LOCAL) return
   let parado = false
   const tentar = async () => {
     if (parado) return
     if (document.visibilityState === 'visible') {
       try {
         const r = await fetch(API + '/status', { cache: 'no-store' })
-        const s = r.ok ? ((await r.json()) as { origem?: string }) : null
+        const json = r.ok && (r.headers.get('content-type') ?? '').includes('json')
+        const s = json ? ((await r.json()) as { origem?: string }) : null
         if (s?.origem === 'sistema-integrado') {
           parado = true
           window.location.reload()
