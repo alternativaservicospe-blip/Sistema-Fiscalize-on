@@ -90,14 +90,32 @@ const BLOCO_ANTIGO = {
 
 // ---------- conversão ----------
 
+/** Converte a partir das pastas (npm run puxar / npm run converter). */
 export async function converter(pastaBruto, pastaSaida) {
-  const ler = async (t) => {
+  const tabelas = {}
+  for (const t of TABELAS_BRUTAS) {
     try {
-      return JSON.parse(await readFile(join(pastaBruto, `${t}.json`), 'utf8'))
+      tabelas[t] = JSON.parse(await readFile(join(pastaBruto, `${t}.json`), 'utf8'))
     } catch {
-      return []
+      tabelas[t] = []
     }
   }
+  const { saidas, resumo } = await converterTabelas(tabelas)
+  await mkdir(pastaSaida, { recursive: true })
+  for (const [nome, lista] of Object.entries(saidas)) await writeFile(join(pastaSaida, `${nome}.json`), JSON.stringify(lista, null, 1))
+  await writeFile(join(pastaSaida, '_resumo.json'), JSON.stringify(resumo, null, 1))
+  return resumo
+}
+
+/** As tabelas do sistema integrado que o conversor usa. */
+export const TABELAS_BRUTAS = ['USUARIOS', 'CLIENTES', 'CHECKLIST_CLIENTE', 'VISITAS', 'VISTORIA_ITENS', 'VISTORIA_PENDENCIAS', 'RELATORIOS_FISCAL']
+
+/**
+ * Conversão em memória: { TABELA: linhas[] } → { saidas: { pessoas, fiscais, ... }, resumo }.
+ * Usada no computador (converter) e na Netlify Function (sincronização online).
+ */
+export async function converterTabelas(tabelas) {
+  const ler = async (t) => tabelas[t] ?? []
   const [usuarios, clientes, checklists, visitas, itens, pendencias, relatorios] = await Promise.all(
     ['USUARIOS', 'CLIENTES', 'CHECKLIST_CLIENTE', 'VISITAS', 'VISTORIA_ITENS', 'VISTORIA_PENDENCIAS', 'RELATORIOS_FISCAL'].map(ler),
   )
@@ -401,9 +419,7 @@ export async function converter(pastaBruto, pastaSaida) {
   for (const v of vistorias) for (const c of [v.checkin?.capturadoEm, v.checkout?.capturadoEm]) if (c && !/^\d{4}-/.test(c)) datasEstranhas.add(c)
   if (datasEstranhas.size) valoresDesconhecidos['datas não reconhecidas (amostra)'] = new Set([...datasEstranhas].slice(0, 10))
 
-  await mkdir(pastaSaida, { recursive: true })
   const saidas = { pessoas, fiscais, locais, checklists: modelos, vistorias, respostas, evidencias, ocorrencias, laudos }
-  for (const [nome, lista] of Object.entries(saidas)) await writeFile(join(pastaSaida, `${nome}.json`), JSON.stringify(lista, null, 1))
 
   const resumo = {
     geradoEm: agora,
@@ -415,8 +431,7 @@ export async function converter(pastaBruto, pastaSaida) {
     avisos: avisos.slice(0, 50),
     totalAvisos: avisos.length,
   }
-  await writeFile(join(pastaSaida, '_resumo.json'), JSON.stringify(resumo, null, 1))
-  return resumo
+  return { saidas, resumo }
 }
 
 // Execução direta: npm run converter

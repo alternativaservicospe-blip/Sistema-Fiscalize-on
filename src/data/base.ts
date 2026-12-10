@@ -68,6 +68,14 @@ export let MOTIVO_DEMO: string | null = null
  * build estático) não há API: o app é a demonstração e não fica tentando se conectar.
  */
 export const API_LOCAL = import.meta.env.DEV
+/** Versão online (Netlify Function): login pelo sistema integrado, dados só depois de entrar. */
+export let ONLINE = false
+/** Os dados do sistema integrado já foram carregados nesta página? (online, só depois do login) */
+export let DADOS_CARREGADOS = false
+/** Depois do login, a página recarrega para montar o app com os dados. */
+export const precisaRecarregar = () => ONLINE && !DADOS_CARREGADOS
+/** Online, a cópia do sistema integrado é refeita quando está mais velha que isso. */
+const COPIA_VELHA_MS = 30 * 60e3
 export let SINCRONIZADO_EM: string | null = null
 /** IPs deste computador na rede e se o servidor aceita conexões dela (npm run dev:rede). */
 export let ENDERECOS_REDE: string[] = []
@@ -143,7 +151,7 @@ export let avancarRelogio = demo.avancarDemo
 async function obter<T>(caminho: string): Promise<T> {
   const r = await fetch(API + caminho, { headers: cabecalhos(false) })
   conferirSessao(r)
-  if (!r.ok) throw new Error(`${caminho}: HTTP ${r.status}`)
+  if (!r.ok) throw Object.assign(new Error(`${caminho}: HTTP ${r.status}`), { status: r.status })
   // num site estático, a rota cai no index.html: HTML no lugar de JSON é "sem API"
   if (!(r.headers.get('content-type') ?? '').includes('json')) throw new Error(`${caminho}: a resposta não é da API`)
   return r.json() as Promise<T>
@@ -159,6 +167,24 @@ export async function carregarBase(): Promise<void> {
       ? 'O servidor da API não respondeu. Confira se o npm run dev está rodando neste computador.'
       : 'Esta é a versão online, só com dados de demonstração. A API do sistema integrado ainda não está publicada: por enquanto ela só roda no computador, com npm run dev.'
     return
+  }
+  if (status.exigeLogin) {
+    ONLINE = true
+    ORIGEM = 'sistema-integrado'
+    HOJE = { iso: status.hoje, rotulo: rotuloDia(status.hoje), mesAtual: Number(status.hoje.slice(5, 7)) - 1 }
+    // sem sessão: o app abre na entrada (login do sistema integrado) e carrega os dados depois
+    if (!sessao.ativa()) return
+    const velha = !status.sincronizadoEm || Date.now() - new Date(status.sincronizadoEm).getTime() > COPIA_VELHA_MS
+    if (status.semDados || velha) {
+      const falha = await sincronizarComAndamento(!status.semDados)
+      if (falha === 'sem_sessao') return void sessao.limpar()
+      if (falha && status.semDados) {
+        ORIGEM = 'demo'
+        MOTIVO_DEMO = `Não foi possível copiar os dados do sistema integrado: ${falha}`
+        return
+      }
+      status = await obter<Api.Status>('/status')
+    }
   }
   if (status.origem !== 'sistema-integrado') {
     MOTIVO_DEMO = 'A API está ligada, mas ainda não tem os dados do sistema integrado. Rode npm run puxar e depois npm run converter.'
@@ -234,7 +260,14 @@ export async function carregarBase(): Promise<void> {
     serie2PorSemana = rel.semPendenciaPorSemana.map((x) => x ?? 0)
     SERIE2 = { titulo: 'Vistorias sem pendência', unidade: 'sem pendência', descricao: 'Vistorias concluídas sem nenhum item não conforme.' }
     naoConformidadesPorGrupo = rel.naoConformidadesPorGrupo.slice(0, 6)
+    DADOS_CARREGADOS = true
   } catch (e) {
+    // online, sessão vencida: volta para a entrada (o login carrega tudo de novo)
+    if (ONLINE && (e as { status?: number }).status === 401) {
+      sessao.limpar()
+      ORIGEM = 'sistema-integrado'
+      return
+    }
     console.error('Falha ao carregar a API; usando a demonstração.', e)
     ORIGEM = 'demo'
     MOTIVO_DEMO = `A API respondeu, mas os dados não carregaram (${e instanceof Error ? e.message : String(e)}).`
@@ -246,6 +279,29 @@ export async function carregarBase(): Promise<void> {
  * do sistema integrado (servidor ligado depois, queda rápida, dados puxados), recarrega a
  * página: o app é montado com os dados certos sem a pessoa precisar perceber nada.
  */
+/**
+ * Online: copia os dados do sistema integrado em etapas (cada chamada da função tem ~10 s),
+ * mostrando o andamento antes de o app abrir. Devolve null se deu certo, 'sem_sessao' se o
+ * login venceu, ou a mensagem do erro. Com uma cópia antiga já guardada, um erro não impede o app.
+ */
+async function sincronizarComAndamento(temCopia: boolean): Promise<string | null> {
+  const raiz = document.getElementById('root')
+  const mostrar = (txt: string) => {
+    if (raiz) raiz.innerHTML = `<div class="sheet empty" role="status" style="margin:15vh auto;max-width:460px"><strong>Buscando os dados do sistema integrado</strong>${txt}</div>`
+  }
+  mostrar(temCopia ? 'Atualizando a cópia…' : 'Primeira cópia: pode levar um minuto.')
+  for (let i = 0; i < 80; i++) {
+    const r = await fetch(API + '/sincronizar', { method: 'POST', headers: cabecalhos(), body: '{}' })
+    const j = (await r.json().catch(() => null)) as { pronto?: boolean; percentual?: number; ocupado?: boolean; mensagem?: string } | null
+    if (r.status === 401) return 'sem_sessao'
+    if (!r.ok) return j?.mensagem ?? `HTTP ${r.status}`
+    if (j?.pronto) return null
+    mostrar(`${j?.ocupado ? 'Outra pessoa está atualizando agora. ' : ''}${j?.percentual ?? 0}%`)
+    if (j?.ocupado) await new Promise((ok) => setTimeout(ok, 3000))
+  }
+  return 'a cópia demorou demais.'
+}
+
 export function vigiarApi(intervaloMs = 5000) {
   if (ORIGEM !== 'demo' || !API_LOCAL) return
   let parado = false
@@ -1050,6 +1106,8 @@ declare namespace Api {
   interface Status {
     origem: 'sistema-integrado' | 'nenhuma'
     sincronizadoEm: string
+    exigeLogin?: boolean
+    semDados?: boolean
     hoje: string
     agora: string
     enderecosRede?: string[]
