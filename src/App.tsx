@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { Shell } from './components/Shell'
 import { Agenda } from './pages/Agenda'
@@ -22,6 +23,7 @@ import { RelatorioPublico } from './pages/RelatorioPublico'
 import { Painel } from './pages/Painel'
 import { QrEntrada } from './pages/QrEntrada'
 import { Relatorios } from './pages/Relatorios'
+import { Site } from './pages/Site'
 import { Vistorias } from './pages/Vistorias'
 
 /**
@@ -34,9 +36,27 @@ function Inicio() {
   return responsavel && cadastroPendente() ? <Navigate to="/empresa" replace /> : <Home />
 }
 
+/** Este aparelho já entrou no sistema alguma vez: quem volta vai direto para a entrada, sem passar pela Home. */
+const CHAVE_CONHECE = 'fiscalize:conhece'
+const jaEntrou = () => {
+  try {
+    return localStorage.getItem(CHAVE_CONHECE) === '1'
+  } catch {
+    return false
+  }
+}
+
 export function App() {
   const { perfil } = useStore()
   const { pathname } = useLocation()
+  useEffect(() => {
+    if (!perfil) return
+    try {
+      localStorage.setItem(CHAVE_CONHECE, '1')
+    } catch {
+      /* sem armazenamento: a Home aparece de novo na próxima visita */
+    }
+  }, [perfil])
   // relatório compartilhado com o cliente: abre sem login, só com o link
   if (pathname.startsWith('/r/'))
     return (
@@ -44,7 +64,10 @@ export function App() {
         <Route path="/r/:token" element={<RelatorioPublico />} />
       </Routes>
     )
-  // sem perfil escolhido, a primeira tela é "Quem está usando?" (inclusive vindo de um QR Code)
+  // a Home (apresentação) é um lugar próprio, separado da tela de entrada: sempre em /home,
+  // e em / para quem chega pela primeira vez
+  if (pathname === '/home' || (!perfil && pathname === '/' && !jaEntrou())) return <Site />
+  // sem perfil escolhido, qualquer outro endereço (/entrar, um QR Code) abre a entrada
   if (!perfil) return <EscolherPerfil />
   const ehFiscal = perfil.papel === 'fiscal'
   const campo: [string, React.ReactNode][] = [

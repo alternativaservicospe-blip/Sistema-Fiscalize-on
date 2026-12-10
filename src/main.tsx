@@ -7,6 +7,7 @@ import './styles/app.css'
 import './styles/campo.css'
 import './styles/gestao.css'
 import './styles/home.css'
+import './styles/site.css'
 import { carregarBase, vigiarApi } from './data/base'
 
 // Os dados vêm antes do app: a maquete e as telas são montadas já com eles.

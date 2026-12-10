@@ -57,6 +57,8 @@ Banco fica para depois. Por agora, tudo o que der com a plataforma local: API do
 
 - **Início da gestão** (10/12/2026): a tela `/` (`src/pages/Home.tsx`, `src/styles/home.css`) abre o dia de relance: saudação e frase do dia, a etiqueta do dia (um furo por vistoria, na ordem do horário), os quatro números, "Precisa de você" (atrasadas, check-in fora do raio, ocorrências vencidas ou graves, vistorias para aprovar, devolvidas), quem está em campo agora e o que vem a seguir, vistorias por semana, a carteira no mês, os locais com atalho para a maquete e um atalho por tela conforme o perfil. O "Ao vivo" passou para `/ao-vivo` (`/ao-vivo?local=ID` abre a maquete de um local). Capa em `public/img/inicio.jpg`.
 
+- **Home (apresentação)** (10/12/2026): página pública em `/home` (`src/pages/Site.tsx`, `src/styles/site.css`), separada da tela de entrada, que passou a responder em `/entrar`. Quem chega pela primeira vez a `/` vê a Home; o aparelho que já entrou alguma vez vai direto para a entrada (chave `fiscalize:conhece`), e QR Codes e demais endereços continuam abrindo a entrada. As telas mostradas são capturas reais com dados de demonstração (`public/img/tela-*.jpg`).
+
 ### Da especificação da biblioteca (08/12), ainda não feito
 - Respostas "Parcialmente conforme" e "Não verificado", justificativa no NA e opções de resposta configuráveis por pergunta.
 - Gravidade "crítica" (hoje: baixa, média, alta) e pontuação configurável (100/50/0, NA fora do cálculo) com faixas Excelente…Crítico, sem esconder ocorrência crítica.
