@@ -180,13 +180,9 @@ export async function carregarBase(): Promise<void> {
     // sem sessão: o app abre na entrada (login e cadastro do Fiscalize ON) e carrega os dados depois
     if (!sessao.ativa()) return
     const velha = !status.sincronizadoEm || Date.now() - new Date(status.sincronizadoEm).getTime() > COPIA_VELHA_MS
-    if (status.semDados || velha) {
-      const falha = await sincronizarComAndamento(!status.semDados)
-      if (falha === 'sem_sessao') return void sessao.limpar()
-      // sem a cópia nova, o app abre com o que houver (ou vazio): o cadastro não depende dela
-      if (falha) AVISO_COPIA = `Não foi possível atualizar os dados do sistema integrado: ${falha}`
-      else status = await obter<Api.Status>('/status')
-    }
+    // o app abre na hora com a cópia que houver; a atualização roda por trás, sem tela de espera,
+    // e os dados novos aparecem na próxima vez que a página for carregada
+    if (status.semDados || velha) void sincronizarEmSegundoPlano()
   }
   if (status.origem !== 'sistema-integrado') {
     MOTIVO_DEMO = 'A API está ligada, mas ainda não tem os dados do sistema integrado. Rode npm run puxar e depois npm run converter.'
@@ -283,25 +279,20 @@ export async function carregarBase(): Promise<void> {
  */
 /**
  * Online: copia os dados do sistema integrado em etapas (cada chamada da função tem ~10 s),
- * mostrando o andamento antes de o app abrir. Devolve null se deu certo, 'sem_sessao' se o
- * login venceu, ou a mensagem do erro. Com uma cópia antiga já guardada, um erro não impede o app.
+ * em segundo plano. Não mostra nada e não impede o uso do app; um erro só fica no console.
  */
-async function sincronizarComAndamento(temCopia: boolean): Promise<string | null> {
-  const raiz = document.getElementById('root')
-  const mostrar = (txt: string) => {
-    if (raiz) raiz.innerHTML = `<div class="sheet empty" role="status" style="margin:15vh auto;max-width:460px"><strong>Buscando os dados do sistema integrado</strong>${txt}</div>`
+async function sincronizarEmSegundoPlano(): Promise<void> {
+  try {
+    for (let i = 0; i < 80; i++) {
+      const r = await fetch(API + '/sincronizar', { method: 'POST', headers: cabecalhos(), body: '{}' })
+      const j = (await r.json().catch(() => null)) as { pronto?: boolean; ocupado?: boolean; mensagem?: string } | null
+      if (!r.ok) return void console.warn('Cópia do sistema integrado:', j?.mensagem ?? `HTTP ${r.status}`)
+      if (j?.pronto) return
+      if (j?.ocupado) await new Promise((ok) => setTimeout(ok, 3000))
+    }
+  } catch (e) {
+    console.warn('Cópia do sistema integrado:', e)
   }
-  mostrar(temCopia ? 'Atualizando a cópia…' : 'Primeira cópia: pode levar um minuto.')
-  for (let i = 0; i < 80; i++) {
-    const r = await fetch(API + '/sincronizar', { method: 'POST', headers: cabecalhos(), body: '{}' })
-    const j = (await r.json().catch(() => null)) as { pronto?: boolean; percentual?: number; ocupado?: boolean; mensagem?: string } | null
-    if (r.status === 401) return 'sem_sessao'
-    if (!r.ok) return j?.mensagem ?? `HTTP ${r.status}`
-    if (j?.pronto) return null
-    mostrar(`${j?.ocupado ? 'Outra pessoa está atualizando agora. ' : ''}${j?.percentual ?? 0}%`)
-    if (j?.ocupado) await new Promise((ok) => setTimeout(ok, 3000))
-  }
-  return 'a cópia demorou demais.'
 }
 
 export function vigiarApi(intervaloMs = 5000) {
