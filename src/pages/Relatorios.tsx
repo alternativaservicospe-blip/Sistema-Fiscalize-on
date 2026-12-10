@@ -1,5 +1,7 @@
+import { FileSpreadsheet, FileText } from 'lucide-react'
 import { useState } from 'react'
-import { naoConformidadesPorGrupo, ORIGEM, SERIE2, semanas, serie2PorSemana, vistoriasPorSemana } from '../data/base'
+import { EMPRESA, naoConformidadesPorGrupo, ORIGEM, SERIE2, semanas, serie2PorSemana, SINCRONIZADO_EM, vistoriasPorSemana } from '../data/base'
+import type { DadosRelatorio } from '../relatorios/exportar'
 
 const W = 560
 const H = 230
@@ -119,6 +121,54 @@ function Linha() {
   )
 }
 
+/** Os números desta tela, para o PDF e o Excel. */
+const dadosDoRelatorio = (): DadosRelatorio => ({
+  empresa: EMPRESA?.nome ?? null,
+  origem: ORIGEM,
+  copiaDe: SINCRONIZADO_EM,
+  semanas,
+  emCurso: ULTIMA,
+  vistorias: vistoriasPorSemana,
+  serie2: { titulo: SERIE2.titulo, unidade: SERIE2.unidade, descricao: SERIE2.descricao, valores: serie2PorSemana },
+  naoConformidades: naoConformidadesPorGrupo,
+})
+
+function Exportar() {
+  const [gerando, setGerando] = useState<'pdf' | 'excel' | null>(null)
+  const [erro, setErro] = useState<string | null>(null)
+  const gerar = async (tipo: 'pdf' | 'excel') => {
+    setErro(null)
+    setGerando(tipo)
+    try {
+      const m = await import('../relatorios/exportar')
+      await (tipo === 'pdf' ? m.exportarPdf : m.exportarExcel)(dadosDoRelatorio())
+    } catch (e) {
+      setErro(`Não foi possível gerar o arquivo: ${e instanceof Error ? e.message : String(e)}`)
+    } finally {
+      setGerando(null)
+    }
+  }
+  return (
+    <div className="exportar">
+      <div className="exportar-botoes" role="group" aria-label="Exportar relatório">
+        <button type="button" className="btn" onClick={() => gerar('pdf')} disabled={!!gerando}>
+          <FileText size={16} aria-hidden="true" />
+          {gerando === 'pdf' ? 'Gerando PDF…' : 'Exportar PDF'}
+        </button>
+        <button type="button" className="btn" onClick={() => gerar('excel')} disabled={!!gerando}>
+          <FileSpreadsheet size={16} aria-hidden="true" />
+          {gerando === 'excel' ? 'Gerando Excel…' : 'Exportar Excel'}
+        </button>
+      </div>
+      {erro && (
+        <p className="note bad" role="alert">
+          {erro}
+        </p>
+      )}
+    </div>
+  )
+}
+
 export function Relatorios() {
   const maior = Math.max(...naoConformidadesPorGrupo.map((g) => g.total))
   const total = naoConformidadesPorGrupo.reduce((a, g) => a + g.total, 0)
@@ -134,9 +184,7 @@ export function Relatorios() {
               : 'Últimas oito semanas, calculadas a partir das vistorias do sistema integrado.'}
           </p>
         </div>
-        <button type="button" className="btn" disabled title="Disponível quando a API estiver ligada">
-          Exportar
-        </button>
+        <Exportar />
       </div>
 
       <div className="charts">
