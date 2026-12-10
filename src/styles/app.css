@@ -2948,3 +2948,16 @@ dialog.modal {
   color: var(--ink-3);
   font-size: 13px;
 }
+
+/* exportar relatório (PDF / Excel) */
+.exportar {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--s2);
+}
+.exportar-botoes {
+  display: flex;
+  gap: var(--s2);
+  flex-wrap: wrap;
+}
