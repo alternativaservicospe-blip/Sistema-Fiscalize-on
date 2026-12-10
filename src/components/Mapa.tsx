@@ -59,7 +59,7 @@ export function MapaPlano({ estados, selecionado, aoSelecionar }: MapaProps) {
         const e = estados[l.id] ?? 'sem'
         const s = cidade.sedes[l.id]
         return (
-          <g key={l.id} onClick={() => aoSelecionar(l.id)} style={{ cursor: 'pointer' }}>
+          <g key={l.id} onClick={() => aoSelecionar(l.id)} style={{ cursor: 'var(--cursor-mao)' }}>
             <title>{l.nome}</title>
             {e === 'andamento' && <circle cx={x} cy={z} r={0.86} fill={CORES.tag} opacity={0.5} />}
             <circle cx={x} cy={z} r={0.92} fill="none" stroke={corDoEstado(e)} strokeWidth={selecionado === l.id ? 0.2 : 0.12} />
