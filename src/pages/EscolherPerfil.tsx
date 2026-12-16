@@ -1,6 +1,6 @@
 import { ArrowLeft, Building2, ClipboardCheck, KeyRound, LayoutDashboard, LogIn, UserRound } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Marca } from '../components/Shell'
 import { auth, sessao, CENTRAL, empresa, EMPRESA, EMPRESA_EXISTE, ONLINE, ORIGEM, pessoas, type Conta, type Pessoa } from '../data/base'
 import { AREAS } from '../data/segmentos'
@@ -24,7 +24,12 @@ const comApi = () => ORIGEM === 'sistema-integrado'
  */
 export function EscolherPerfil() {
   const { entrar } = useStore()
-  const [porta, setPorta] = useState<Porta | null>(null)
+  // a Home leva direto à porta certa: /entrar?porta=fiscal ou /entrar?porta=gestao
+  const [params] = useSearchParams()
+  const [porta, setPorta] = useState<Porta | null>(() => {
+    const pedida = params.get('porta')
+    return pedida === 'fiscal' || pedida === 'gestao' ? pedida : null
+  })
 
   return (
     <div className="login-tela">

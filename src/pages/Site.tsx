@@ -1,88 +1,66 @@
-import { ArrowDown, ArrowRight, Check } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { ArrowRight, ArrowUpRight, ChevronDown, Menu, Play, X } from 'lucide-react'
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Marca } from '../components/Shell'
 import { BIBLIOTECA } from '../data/biblioteca'
 import { AREAS } from '../data/segmentos'
 import { useStore } from '../data/store'
+import { FOLHAS, TIPOS, type Folha, type NomeFolha } from './siteConteudo'
 
 // A Home do Fiscalize ON: a página de apresentação, fora do sistema e separada da tela de entrada.
 // Tudo o que ela afirma existe no produto; as telas mostradas são capturas reais, com dados de demonstração.
 
-const PASSOS = [
+const SiteMaquete = lazy(() => import('./SiteMaquete'))
+
+// três círculos, três imagens em cada um
+const CIRCULOS = [
+  ['industria', 'mercado', 'clinica'],
+  ['lanchonete', 'resort', 'empresa'],
+  ['escola', 'condominio', 'comercio'],
+]
+
+type ItemMenu = { rotulo: string; href?: string; folha?: NomeFolha }
+const MENUS: { rotulo: string; itens: ItemMenu[] }[] = [
   {
-    titulo: 'Check-in no local',
-    texto: 'O fiscal lê o QR Code do local. O sistema registra a hora, a distância até o endereço e a precisão do GPS, e avisa quando o check-in sai do raio permitido.',
+    rotulo: 'Produto',
+    itens: [
+      { rotulo: 'Campo', href: '#campo' },
+      { rotulo: 'Gestão', href: '#gestao' },
+      { rotulo: 'Checklists', href: '#checklists' },
+      { rotulo: 'Ocorrências', href: '#ocorrencias' },
+    ],
   },
   {
-    titulo: 'Checklist na mão',
-    texto: 'Item por item: conforme, não conforme ou não se aplica, nota de 0 a 10 e campos de formulário. A não conformidade pede observação e, se o modelo exigir, foto.',
+    rotulo: 'Como funciona',
+    itens: [
+      { rotulo: 'Do check-in ao relatório', href: '#como' },
+      { rotulo: 'Maquete ao vivo', folha: 'maquete' },
+      { rotulo: 'Segmentos', href: '#segmentos' },
+    ],
   },
   {
-    titulo: 'A gestão vê ao vivo',
-    texto: 'Cada local tem uma maquete em 3D. O fiscal aparece dentro dela e as áreas mudam de cor conforme o checklist avança, sem recarregar a página.',
-  },
-  {
-    titulo: 'Aprovação e relatório',
-    texto: 'A gestão aprova ou devolve com o motivo. Cada não conformidade vira uma ocorrência com prazo, e o relatório sai em PDF, Excel ou por link para o cliente.',
+    rotulo: 'Por dentro',
+    itens: [
+      { rotulo: 'Evidências', folha: 'evidencias' },
+      { rotulo: 'Auditoria', folha: 'auditoria' },
+      { rotulo: 'Todos os recursos', folha: 'recursos' },
+    ],
   },
 ]
 
-const SEGMENTOS = [
-  { nome: 'Indústria', img: 'industria' },
-  { nome: 'Lanchonete', img: 'lanchonete' },
-  { nome: 'Supermercado', img: 'mercado' },
-  { nome: 'Hotel e resort', img: 'resort' },
-  { nome: 'Condomínio', img: 'condominio' },
-  { nome: 'Escola', img: 'escola' },
-  { nome: 'Clínica', img: 'clinica' },
-  { nome: 'Empresarial', img: 'empresa' },
-  { nome: 'Comércio', img: 'comercio' },
-]
-
-const DO_FISCAL = [
-  'Check-in por QR Code, conferido pelo GPS e pelo raio do local',
-  'Checklist do segmento, na versão que valia na hora do check-in',
-  'Foto, PDF ou vídeo como evidência, e assinatura quando o modelo pede',
-  'Rascunho guardado no aparelho enquanto a vistoria está aberta',
-]
-
-const DA_GESTAO = [
-  'O dia de relance: o que atrasou, quem está em campo, o que espera aprovação',
-  'Aprovar ou devolver cada vistoria, sempre com o motivo registrado',
-  'Ordens de serviço que geram uma ou várias vistorias, com prazo e prioridade',
-  'Agenda, fiscais, locais e relatórios das últimas semanas',
-]
-
-const RECURSOS = [
-  { titulo: 'Ocorrências com ciclo próprio', texto: 'Aberta, em análise, em correção, resolvida. Reabrir ou cancelar exige motivo, e o histórico mostra as repetições no mesmo local.' },
-  { titulo: 'Evidência que não muda', texto: 'Cada arquivo é conferido e guardado pelo próprio hash. Retirar uma evidência só a marca: o registro continua no histórico.' },
-  { titulo: 'Construtor de checklists', texto: 'Grupos, itens, 16 tipos de campo, foto exigida, gravidade e critérios de aprovação. Cada versão salva fica guardada.' },
-  { titulo: 'Auditoria', texto: 'Quem fez, quando e o quê. Toda alteração aceita pelo servidor fica registrada e pode ser consultada pela gestão.' },
-  { titulo: 'Relatório por link seguro', texto: 'O cliente abre o relatório sem login, por um link com validade de 1 a 90 dias, que pode ser revogado a qualquer momento.' },
-  { titulo: 'Para o autônomo', texto: 'Quem fiscaliza por conta própria também controla clientes, serviços e o financeiro, e transforma a vistoria em cobrança.' },
-]
+const reduz = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export function Site() {
   const { perfil } = useStore()
   const destino = perfil ? (perfil.papel === 'fiscal' ? '/campo' : '/') : '/entrar'
   const rotulo = perfil ? 'Abrir o sistema' : 'Entrar'
-  const tipos = AREAS.reduce((n, a) => n + a.segmentos.length, 0)
-
-  // a barra ganha fundo quando a página rola
-  const [rolou, setRolou] = useState(false)
-  useEffect(() => {
-    const ouvir = () => setRolou(window.scrollY > 24)
-    ouvir()
-    window.addEventListener('scroll', ouvir, { passive: true })
-    return () => window.removeEventListener('scroll', ouvir)
-  }, [])
+  const [folha, setFolha] = useState<NomeFolha | null>(null)
 
   // cada bloco entra quando chega à tela; sem JavaScript ou com movimento reduzido, tudo já está visível
   const raiz = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const el = raiz.current
-    if (!el || !('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (!el || !('IntersectionObserver' in window) || reduz()) return
     el.classList.add('animada')
     const io = new IntersectionObserver(
       (entradas) => {
@@ -92,7 +70,7 @@ export function Site() {
             io.unobserve(e.target)
           }
       },
-      { rootMargin: '0px 0px -12% 0px', threshold: 0.08 },
+      { rootMargin: '0px 0px -8% 0px', threshold: 0.05 },
     )
     el.querySelectorAll('[data-rev]').forEach((x) => io.observe(x))
     return () => io.disconnect()
@@ -100,197 +78,484 @@ export function Site() {
 
   return (
     <div className="st" ref={raiz}>
-      <header className={`st-topo${rolou ? ' rolou' : ''}`}>
-        <Link to="/home" className="st-marca" aria-label="Fiscalize ON">
-          <Marca size={30} />
-          <span>Fiscalize ON</span>
-        </Link>
-        <nav aria-label="Seções">
-          <a href="#como">Como funciona</a>
-          <a href="#quem">Para quem</a>
-          <a href="#lados">Campo e gestão</a>
-          <a href="#recursos">Recursos</a>
-        </nav>
-        <Link to={destino} className="st-btn tag">
-          {rotulo}
-          <ArrowRight size={16} aria-hidden="true" />
-        </Link>
-      </header>
+      <Topo destino={destino} rotulo={rotulo} abrir={setFolha} />
 
       <main>
         <section className="st-heroi" aria-labelledby="st-titulo">
-          <img className="st-heroi-img" src="/img/inicio.jpg" alt="" />
+          <VideoCapa />
           <div className="st-heroi-txt">
             <p className="st-olho">Check-in e vistoria em campo</p>
-            <h1 id="st-titulo">A vistoria feita, com hora, lugar e prova.</h1>
-            <p className="st-lide">
-              O fiscal faz o check-in no local, responde o checklist e registra as evidências. A gestão acompanha cada vistoria enquanto ela acontece, da indústria à lanchonete.
-            </p>
-            <div className="st-acoes">
-              <Link to={destino} className="st-btn tag grande">
-                {rotulo}
-                <ArrowRight size={18} aria-hidden="true" />
-              </Link>
-              <a href="#como" className="st-btn grande">
-                Ver como funciona
-                <ArrowDown size={18} aria-hidden="true" />
-              </a>
-            </div>
+            <h1 id="st-titulo">Fiscalize qualquer operação.</h1>
+            <p>O fiscal faz o check-in no local e responde o checklist. A gestão acompanha cada vistoria enquanto ela acontece.</p>
           </div>
-          <dl className="st-prova" aria-label="Exemplo da prova de um check-in">
-            <div className="st-prova-rotulo">
-              <dt>A prova de um check-in</dt>
-              <dd>exemplo</dd>
+        </section>
+
+        <section className="st-grade" aria-label="O produto">
+          <article className="st-cartao seis" id="campo" data-rev>
+            <div className="st-fundo">
+              <img src="/img/home-campo.jpg" alt="Um dedo toca em Conforme no checklist aberto no celular" />
             </div>
-            <div>
-              <dt>Hora</dt>
-              <dd className="mono">09:04</dd>
+            <div className="st-copia">
+              <Nome parte="Campo" />
+              <h2>A vistoria inteira no celular.</h2>
+              <div className="st-acoes">
+                <button type="button" className="st-btn" onClick={() => setFolha('campo')}>
+                  Saiba mais
+                </button>
+                <Link to={perfil ? '/campo' : '/entrar?porta=fiscal'} className="st-btn tag">
+                  {perfil ? 'Abrir o campo' : 'Entrar como fiscal'}
+                </Link>
+              </div>
+              <p className="st-linha">No navegador, sem instalar nada.</p>
             </div>
-            <div>
-              <dt>Distância do local</dt>
-              <dd className="mono">15 m</dd>
+          </article>
+
+          <article className="st-cartao seis" id="gestao" data-rev>
+            <div className="st-copia">
+              <Nome parte="Gestão" />
+              <h2>O dia inteiro, ao vivo.</h2>
+              <div className="st-acoes">
+                <button type="button" className="st-btn" onClick={() => setFolha('gestao')}>
+                  Saiba mais
+                </button>
+                <Link to={perfil ? destino : '/entrar?porta=gestao'} className="st-btn tag">
+                  {perfil ? 'Abrir o sistema' : 'Entrar na gestão'}
+                </Link>
+              </div>
+              <p className="st-linha">No computador, no tablet e no celular.</p>
             </div>
-            <div>
-              <dt>Precisão do GPS</dt>
-              <dd className="mono">6 m</dd>
+            <div className="st-aparelhos">
+              <div className="st-tablet">
+                <img src="/img/home-tela-aovivo.jpg" alt="Tela Ao vivo: a maquete 3D de um local, com a fiscal dentro dela e as áreas do checklist" />
+              </div>
+              <div className="st-fone">
+                <img src="/img/tela-campo.jpg" alt="Tela do fiscal no celular: botão para continuar a vistoria e a lista de locais" />
+              </div>
             </div>
-          </dl>
+          </article>
+
+          <article className="st-cartao quatro" id="checklists" data-rev>
+            <div className="st-copia">
+              <Nome parte="Checklists" />
+              <h2>{BIBLIOTECA.length} modelos prontos.</h2>
+              <div className="st-acoes">
+                <button type="button" className="st-btn" onClick={() => setFolha('checklists')}>
+                  Saiba mais
+                </button>
+              </div>
+              <p className="st-linha">Ou monte o seu do zero.</p>
+            </div>
+            <div className="st-tablet cortado">
+              <img src="/img/home-tela-biblioteca.jpg" alt="Biblioteca de modelos de checklist, com a busca e os primeiros modelos da lista" />
+            </div>
+          </article>
+
+          <article className="st-cartao oito foto" id="ocorrencias" data-rev>
+            <div className="st-fundo">
+              <img src="/img/home-ocorrencia.jpg" alt="De capacete amarelo, uma pessoa fotografa caixas que bloqueiam uma saída de emergência" />
+            </div>
+            <div className="st-copia">
+              <Nome parte="Ocorrências" />
+              <div className="st-pe-cartao">
+                <h2>Cada não conformidade vira uma ocorrência com prazo.</h2>
+                <button type="button" className="st-btn" onClick={() => setFolha('ocorrencias')}>
+                  Saiba mais
+                </button>
+              </div>
+            </div>
+          </article>
         </section>
 
         <section className="st-secao" id="como" aria-labelledby="st-como">
-          <div className="st-cab" data-rev>
-            <h2 id="st-como">Do portão do local ao relatório, em quatro passos.</h2>
-            <p>O mesmo registro serve ao fiscal, à gestão e ao cliente. Ninguém redigita nada.</p>
+          <header className="st-cab" data-rev>
+            <p className="st-olho">Como funciona</p>
+            <h2 id="st-como">Do check-in ao relatório.</h2>
+          </header>
+          <div className="st-dupla">
+            <CartaoFoto
+              img="/img/home-checkin.jpg"
+              alt="Um celular lê o QR Code de uma placa amarela na entrada de um local"
+              titulo="Começa no portão"
+              texto="O fiscal lê o QR Code do local. A hora e a distância até o endereço ficam registradas."
+              icone={<ArrowRight size={24} aria-hidden="true" />}
+              aoAbrir={() => setFolha('passos')}
+            />
+            <CartaoFoto
+              img="/img/home-maquete.jpg"
+              alt="Maquete 3D de uma lanchonete com as áreas do checklist marcadas no chão"
+              titulo="Ande pela maquete"
+              texto="Cada local tem uma maquete em 3D. Abra e veja o checklist avançar, área por área."
+              icone={<Play size={22} fill="currentColor" aria-hidden="true" />}
+              aoAbrir={() => setFolha('maquete')}
+            />
           </div>
-          <ol className="st-passos" data-rev>
-            {PASSOS.map((p, k) => (
-              <li key={p.titulo}>
-                <span className="st-furo" aria-hidden="true">
-                  <i />
-                </span>
-                <span className="st-num mono">0{k + 1}</span>
-                <h3>{p.titulo}</h3>
-                <p>{p.texto}</p>
-              </li>
-            ))}
-          </ol>
-          <figure className="st-janela" data-rev>
-            <div className="st-janela-barra" aria-hidden="true">
-              <i />
-              <i />
-              <i />
-              <span className="mono">fiscalize on · ao vivo</span>
-            </div>
-            <img src="/img/tela-aovivo.jpg" alt="Tela Ao vivo: a lista de locais do dia, a maquete 3D de um local com a fiscal dentro e as áreas do checklist" loading="lazy" width={1800} height={1125} />
-            <figcaption>A tela Ao vivo, com dados de demonstração: a maquete do local, a fiscal dentro dela e o checklist área por área.</figcaption>
-          </figure>
         </section>
 
-        <section className="st-secao" id="quem" aria-labelledby="st-quem">
-          <div className="st-cab" data-rev>
-            <h2 id="st-quem">Uma lanchonete e uma indústria não se fiscalizam do mesmo jeito.</h2>
-            <p>
-              Por isso o segmento vem primeiro. O catálogo tem {AREAS.length} áreas e {tipos} tipos de estabelecimento, e a biblioteca traz {BIBLIOTECA.length} modelos de checklist prontos para adaptar. Se o seu
-              não estiver lá, você cria.
-            </p>
-          </div>
-          <ul className="st-galeria" data-rev>
-            {SEGMENTOS.map((s) => (
-              <li key={s.img}>
-                <img src={`/img/seg-${s.img}.jpg`} alt="" loading="lazy" />
-                <span>{s.nome}</span>
-              </li>
-            ))}
-          </ul>
-          <ul className="st-areas" aria-label="Áreas do catálogo" data-rev>
-            {AREAS.map((a) => (
-              <li key={a.id}>{a.nome}</li>
-            ))}
-          </ul>
-        </section>
-
-        <section className="st-secao" id="lados" aria-labelledby="st-lados">
-          <div className="st-cab" data-rev>
-            <h2 id="st-lados">Duas telas para o mesmo trabalho.</h2>
-            <p>O fiscal usa o celular, em pé, no local. A gestão acompanha da mesa. As duas mostram os mesmos dados.</p>
-          </div>
-
-          <div className="st-lado" data-rev>
-            <figure className="st-fone">
-              <img src="/img/tela-campo.jpg" alt="Tela do fiscal no celular: saudação, botão para continuar a vistoria e a lista de locais" loading="lazy" width={780} height={1688} />
-            </figure>
-            <div>
-              <p className="st-olho">Em campo</p>
-              <h3>O que o fiscal faz cabe em uma mão.</h3>
-              <ul className="st-lista">
-                {DO_FISCAL.map((t) => (
-                  <li key={t}>
-                    <Check size={16} strokeWidth={3} aria-hidden="true" />
-                    {t}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-
-          <div className="st-lado inverso" data-rev>
-            <figure className="st-janela">
-              <div className="st-janela-barra" aria-hidden="true">
-                <i />
-                <i />
-                <i />
-                <span className="mono">fiscalize on · vistorias</span>
+        <section className="st-secao" id="segmentos" aria-labelledby="st-seg">
+          <div className="st-segmentos" data-rev>
+            <h2 id="st-seg">
+              Da indústria
+              <br />à lanchonete.
+            </h2>
+            <div className="st-segmentos-pe">
+              <Circulos />
+              <p>
+                O catálogo tem {AREAS.length} áreas e {TIPOS} tipos de estabelecimento, e cada um começa com o checklist sugerido para ele. Se o seu não estiver lá, você cria.
+              </p>
+              <div className="st-acoes">
+                <button type="button" className="st-btn" onClick={() => setFolha('segmentos')}>
+                  Ver todos
+                </button>
+                <Link to={destino} className="st-btn tag">
+                  {rotulo}
+                </Link>
               </div>
-              <img src="/img/tela-vistorias.jpg" alt="Tela Vistorias: a lista do dia com fiscal, horário previsto, check-in, distância e situação" loading="lazy" width={1800} height={1125} />
-            </figure>
-            <div>
-              <p className="st-olho">Na gestão</p>
-              <h3>A central enxerga o dia inteiro.</h3>
-              <ul className="st-lista">
-                {DA_GESTAO.map((t) => (
-                  <li key={t}>
-                    <Check size={16} strokeWidth={3} aria-hidden="true" />
-                    {t}
-                  </li>
-                ))}
-              </ul>
             </div>
           </div>
         </section>
 
-        <section className="st-secao" id="recursos" aria-labelledby="st-rec">
-          <div className="st-cab" data-rev>
-            <h2 id="st-rec">O que sustenta a prova.</h2>
-            <p>Uma vistoria só vale se der para confiar no registro. Estas são as partes do sistema que cuidam disso.</p>
+        <section className="st-secao st-dentro" aria-labelledby="st-dentro">
+          <div className="st-dentro-intro" data-rev>
+            <p className="st-olho">Por dentro</p>
+            <h2 id="st-dentro">Um registro em que dá para confiar.</h2>
+            <p>O que o sistema faz para a vistoria de hoje continuar valendo como prova daqui a meses.</p>
+            <button type="button" className="st-btn" onClick={() => setFolha('recursos')}>
+              Todos os recursos
+            </button>
           </div>
-          <ul className="st-recursos" data-rev>
-            {RECURSOS.map((r) => (
-              <li key={r.titulo}>
-                <h3>{r.titulo}</h3>
-                <p>{r.texto}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <section className="st-final" aria-labelledby="st-fim" data-rev>
-          <h2 id="st-fim">A próxima vistoria já pode sair com prova.</h2>
-          <p>Entre como gestão ou como fiscal. Na primeira vez, você cadastra a empresa ou começa como autônomo.</p>
-          <Link to={destino} className="st-btn tinta grande">
-            {rotulo}
-            <ArrowRight size={18} aria-hidden="true" />
-          </Link>
+          <Materia img="/img/home-evidencia.jpg" tema="Evidências" titulo="Uma foto que ninguém troca depois" texto="Cada arquivo é guardado com uma impressão digital própria." aoAbrir={() => setFolha('evidencias')} />
+          <Materia img="/img/home-registro.jpg" tema="Auditoria" titulo="Quem fez, quando e o quê" texto="Toda alteração fica registrada, e a gestão pode consultar." aoAbrir={() => setFolha('auditoria')} />
         </section>
       </main>
 
-      <footer className="st-pe">
-        <span className="st-marca">
-          <Marca size={24} />
-          <span>Fiscalize ON</span>
+      <Rodape destino={destino} rotulo={rotulo} abrir={setFolha} />
+      <Janela nome={folha} fechar={() => setFolha(null)} />
+    </div>
+  )
+}
+
+// ───────── partes ─────────
+
+/** "Fiscalize Campo", "Fiscalize Gestão": o nome do produto e o da parte, em pesos diferentes. */
+function Nome({ parte }: { parte: string }) {
+  return (
+    <p className="st-nome">
+      <b>Fiscalize</b> {parte}
+    </p>
+  )
+}
+
+/** O vídeo da abertura. Com movimento reduzido, fica só a foto. */
+function VideoCapa() {
+  const ref = useRef<HTMLVideoElement>(null)
+  const [parado] = useState(reduz)
+  useEffect(() => {
+    if (!parado) ref.current?.play().catch(() => {})
+  }, [parado])
+  return (
+    <div className="st-heroi-fundo" aria-hidden="true">
+      {parado ? <img src="/img/home-capa.jpg" alt="" /> : <video ref={ref} src="/video/home.mp4" poster="/img/home-capa.jpg" muted loop autoPlay playsInline preload="auto" />}
+    </div>
+  )
+}
+
+function CartaoFoto({ img, alt, titulo, texto, icone, aoAbrir }: { img: string; alt: string; titulo: string; texto: string; icone: ReactNode; aoAbrir: () => void }) {
+  return (
+    <button type="button" className="st-foto" onClick={aoAbrir} data-rev>
+      <span className="st-foto-img">
+        <img src={img} alt={alt} loading="lazy" />
+        <span className="st-foto-icone">{icone}</span>
+      </span>
+      <strong>{titulo}</strong>
+      <span className="st-foto-txt">{texto}</span>
+    </button>
+  )
+}
+
+function Materia({ img, tema, titulo, texto, aoAbrir }: { img: string; tema: string; titulo: string; texto: string; aoAbrir: () => void }) {
+  return (
+    <button type="button" className="st-materia" onClick={aoAbrir} data-rev>
+      <span className="st-materia-img">
+        <img src={img} alt="" loading="lazy" />
+      </span>
+      <span className="st-materia-tema">{tema}</span>
+      <strong>{titulo}</strong>
+      <span className="st-materia-txt">{texto}</span>
+    </button>
+  )
+}
+
+/** Três círculos sobrepostos que trocam de segmento a cada 6 segundos, um depois do outro. */
+function Circulos() {
+  const [vez, setVez] = useState(0)
+  useEffect(() => {
+    if (reduz()) return
+    const t = window.setInterval(() => setVez((v) => (v + 1) % 3), 6000)
+    return () => window.clearInterval(t)
+  }, [])
+  return (
+    <div className="st-circulos" aria-hidden="true">
+      {CIRCULOS.map((imgs) => (
+        <span key={imgs[0]}>
+          {imgs.map((s, i) => (
+            <img key={s} src={`/img/seg-${s}.jpg`} alt="" className={i === vez ? 'ativa' : undefined} />
+          ))}
         </span>
-        <p>As telas desta página são capturas do sistema com dados de demonstração.</p>
-        <Link to={destino}>{rotulo}</Link>
-      </footer>
+      ))}
+    </div>
+  )
+}
+
+// ───────── topo, com os menus que abrem para baixo e a gaveta do celular ─────────
+
+function Topo({ destino, rotulo, abrir }: { destino: string; rotulo: string; abrir: (f: NomeFolha) => void }) {
+  const [aberto, setAberto] = useState<number | null>(null)
+  const [gaveta, setGaveta] = useState(false)
+  const nav = useRef<HTMLElement>(null)
+  const botoes = useRef<(HTMLButtonElement | null)[]>([])
+  const botaoGaveta = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    if (aberto == null) return
+    const fora = (e: PointerEvent) => {
+      if (!nav.current?.contains(e.target as Node)) setAberto(null)
+    }
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      setAberto(null)
+      botoes.current[aberto]?.focus()
+    }
+    document.addEventListener('pointerdown', fora)
+    document.addEventListener('keydown', tecla)
+    return () => {
+      document.removeEventListener('pointerdown', fora)
+      document.removeEventListener('keydown', tecla)
+    }
+  }, [aberto])
+
+  useEffect(() => {
+    if (!gaveta) return
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      setGaveta(false)
+      botaoGaveta.current?.focus()
+    }
+    // a tela alargou com a gaveta aberta: ela deixa de existir
+    const larga = window.matchMedia('(min-width: 823px)')
+    const alargou = () => {
+      if (larga.matches) setGaveta(false)
+    }
+    document.addEventListener('keydown', tecla)
+    larga.addEventListener('change', alargou)
+    return () => {
+      document.removeEventListener('keydown', tecla)
+      larga.removeEventListener('change', alargou)
+    }
+  }, [gaveta])
+
+  const fechar = () => {
+    setAberto(null)
+    setGaveta(false)
+  }
+  const item = (i: ItemMenu, k: number) =>
+    i.href ? (
+      <a key={i.rotulo} href={i.href} onClick={fechar}>
+        {i.rotulo}
+      </a>
+    ) : (
+      <button
+        key={i.rotulo}
+        type="button"
+        onClick={() => {
+          // o foco volta para o botão do menu, e a janela o devolve para lá ao fechar
+          const origem = gaveta ? botaoGaveta.current : botoes.current[k]
+          origem?.focus()
+          fechar()
+          abrir(i.folha!)
+        }}
+      >
+        {i.rotulo}
+      </button>
+    )
+
+  return (
+    <header className={`st-topo${gaveta ? ' aberta' : ''}`}>
+      <div className="st-topo-dentro">
+        <Link to="/home" className="st-marca" aria-label="Fiscalize ON, início">
+          <Marca size={28} />
+          <span>Fiscalize ON</span>
+        </Link>
+        <nav ref={nav} className="st-menus" aria-label="Seções">
+          {MENUS.map((m, k) => (
+            <div key={m.rotulo} className={aberto === k ? 'aberto' : undefined}>
+              <button
+                ref={(el) => {
+                  botoes.current[k] = el
+                }}
+                type="button"
+                aria-expanded={aberto === k}
+                aria-controls={`st-menu-${k}`}
+                onClick={() => setAberto(aberto === k ? null : k)}
+              >
+                {m.rotulo}
+                <ChevronDown size={15} strokeWidth={2.6} aria-hidden="true" />
+              </button>
+              <div className="st-menu" id={`st-menu-${k}`} inert={aberto !== k}>
+                {m.itens.map((i) => item(i, k))}
+              </div>
+            </div>
+          ))}
+        </nav>
+        <Link to={destino} className="st-btn tag">
+          {rotulo}
+        </Link>
+        <button
+          ref={botaoGaveta}
+          type="button"
+          className="st-hamb"
+          aria-expanded={gaveta}
+          aria-controls="st-gaveta"
+          aria-label={gaveta ? 'Fechar o menu' : 'Abrir o menu'}
+          onClick={() => setGaveta(!gaveta)}
+        >
+          {gaveta ? <X size={24} aria-hidden="true" /> : <Menu size={24} aria-hidden="true" />}
+        </button>
+      </div>
+      <nav id="st-gaveta" className="st-gaveta" aria-label="Menu" inert={!gaveta}>
+        {MENUS.map((m, k) => (
+          <div key={m.rotulo}>
+            <p>{m.rotulo}</p>
+            {m.itens.map((i) => item(i, k))}
+          </div>
+        ))}
+      </nav>
+    </header>
+  )
+}
+
+function Rodape({ destino, rotulo, abrir }: { destino: string; rotulo: string; abrir: (f: NomeFolha) => void }) {
+  return (
+    <footer className="st-rodape">
+      <div className="st-rodape-dentro">
+        <div className="st-rodape-marca">
+          <span className="st-marca">
+            <Marca size={26} />
+            <span>Fiscalize ON</span>
+          </span>
+          <p>Check-in e vistoria em campo, para qualquer operação.</p>
+        </div>
+        {MENUS.map((m) => (
+          <nav key={m.rotulo} aria-label={m.rotulo}>
+            <h2>{m.rotulo}</h2>
+            {m.itens.map((i) =>
+              i.href ? (
+                <a key={i.rotulo} href={i.href}>
+                  {i.rotulo}
+                </a>
+              ) : (
+                <button key={i.rotulo} type="button" onClick={() => abrir(i.folha!)}>
+                  {i.rotulo}
+                </button>
+              ),
+            )}
+          </nav>
+        ))}
+        <div className="st-rodape-fim">
+          <p>As telas desta página usam dados de demonstração. As fotos são ilustrativas.</p>
+          <Link to={destino}>
+            {rotulo}
+            <ArrowUpRight size={16} aria-hidden="true" />
+          </Link>
+        </div>
+      </div>
+    </footer>
+  )
+}
+
+// ───────── a janela: uma só, com o conteúdo pedido ─────────
+
+function Janela({ nome, fechar }: { nome: NomeFolha | null; fechar: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const d = ref.current
+    if (!d) return
+    if (nome && !d.open) d.showModal()
+    if (!nome && d.open) d.close()
+  }, [nome])
+
+  return (
+    <dialog
+      ref={ref}
+      className={`st-janela${nome === 'maquete' ? ' larga' : ''}`}
+      aria-labelledby="st-janela-titulo"
+      onClose={fechar}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) fechar()
+      }}
+    >
+      {nome && (
+        <div className="st-janela-dentro" key={nome}>
+          <button type="button" className="st-fechar" onClick={fechar} aria-label="Fechar">
+            <X size={20} aria-hidden="true" />
+          </button>
+          {nome === 'maquete' ? (
+            <Suspense fallback={<p className="st-carregando">Montando a maquete…</p>}>
+              <SiteMaquete />
+            </Suspense>
+          ) : nome === 'segmentos' ? (
+            <Segmentos />
+          ) : (
+            <ConteudoFolha f={FOLHAS[nome]} />
+          )}
+        </div>
+      )}
+    </dialog>
+  )
+}
+
+function ConteudoFolha({ f }: { f: Folha }) {
+  const Lista = f.numerada ? 'ol' : 'ul'
+  return (
+    <>
+      {f.img && <img className="st-folha-img" src={f.img} alt="" />}
+      <div className="st-folha">
+        <h2 id="st-janela-titulo">{f.titulo}</h2>
+        <p>{f.texto}</p>
+        <Lista>
+          {f.itens.map((i, k) => (
+            <li key={i.titulo}>
+              <h3>
+                {f.numerada && <span className="mono">{k + 1}</span>}
+                {i.titulo}
+              </h3>
+              <p>{i.texto}</p>
+            </li>
+          ))}
+        </Lista>
+      </div>
+    </>
+  )
+}
+
+function Segmentos() {
+  return (
+    <div className="st-folha">
+      <h2 id="st-janela-titulo">
+        {AREAS.length} áreas, {TIPOS} tipos
+      </h2>
+      <p>Escolha uma área para ver os estabelecimentos que já estão no catálogo.</p>
+      <div className="st-areas">
+        {AREAS.map((a) => (
+          <details key={a.id} name="area">
+            <summary>
+              {a.nome}
+              <span className="mono">{a.segmentos.length}</span>
+              <ChevronDown size={17} aria-hidden="true" />
+            </summary>
+            <p>{a.segmentos.join(', ')}.</p>
+          </details>
+        ))}
+      </div>
     </div>
   )
 }
