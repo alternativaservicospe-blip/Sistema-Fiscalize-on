@@ -1,6 +1,6 @@
 import { Environment, Html, Lightformer, OrbitControls, Sparkles } from '@react-three/drei'
 import { Canvas, useFrame } from '@react-three/fiber'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import * as THREE from 'three'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 
@@ -35,6 +35,11 @@ const COR = {
   nok: '#ff7a66',
   tinta: '#1d1c19',
 }
+/** Onde os rótulos (HTML) são montados. Fixo desde o início: sem isso, o drei troca de elemento depois do
+ *  primeiro quadro e remonta cada rótulo no mesmo nó, o que dava erro ao mudar de local. */
+const Rotulos = createContext<RefObject<HTMLDivElement | null> | null>(null)
+const usePortal = () => useContext(Rotulos) as RefObject<HTMLElement>
+
 const reduz = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** Gerador determinístico: cada local tem a sua maquete, sempre igual. */
@@ -750,6 +755,7 @@ function Terreno({ tipo, semente }: { tipo: string; semente: string }) {
 // ───────── áreas do checklist e o fiscal ─────────
 
 function Area({ a, p, ativa, selecionada, aoSelecionar }: { a: AreaPlanta; p: [number, number]; ativa: boolean; selecionada: boolean; aoSelecionar: () => void }) {
+  const portal = usePortal()
   const anel = useRef<THREE.Mesh>(null)
   const [sobre, setSobre] = useState(false)
   const pronta = a.total > 0 && a.feitos >= a.total
@@ -786,7 +792,7 @@ function Area({ a, p, ativa, selecionada, aoSelecionar }: { a: AreaPlanta; p: [n
         <meshBasicMaterial color={cor} transparent opacity={selecionada ? 0.34 : sobre ? 0.26 : 0.14} toneMapped={false} />
       </mesh>
       {ativa && <pointLight position-y={1.2} color={cor} intensity={3} distance={5} />}
-      <Html position-y={1.5} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
+      <Html portal={portal} position-y={1.5} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
         <span className={`pl-rotulo${selecionada ? ' sel' : ''}${ativa ? ' ativa' : ''}`} style={{ '--c': cor } as React.CSSProperties}>
           <b>{a.nome}</b>
           <i>
@@ -801,6 +807,7 @@ function Area({ a, p, ativa, selecionada, aoSelecionar }: { a: AreaPlanta; p: [n
 
 /** O fiscal: colete amarelo e uma lanterna, andando até a área onde está respondendo. */
 function Fiscal({ nome, destino }: { nome: string; destino: [number, number] }) {
+  const portal = usePortal()
   const g = useRef<THREE.Group>(null)
   const corpo = useRef<THREE.Group>(null)
   const pos = useRef<THREE.Vector3 | null>(null)
@@ -841,7 +848,7 @@ function Fiscal({ nome, destino }: { nome: string; destino: [number, number] }) 
         </mesh>
       </group>
       <pointLight position={[0, 0.9, 0.3]} color="#ffe9a8" intensity={4} distance={4.5} decay={2} />
-      <Html position-y={1.5} center zIndexRange={[8, 6]} style={{ pointerEvents: 'none' }}>
+      <Html portal={portal} position-y={1.5} center zIndexRange={[8, 6]} style={{ pointerEvents: 'none' }}>
         <span className="pl-fiscal">{nome}</span>
       </Html>
     </group>
@@ -949,9 +956,14 @@ function Cena({ semente, tipo, areas, areaAtual, fiscal, selecionada, aoSelecion
 }
 
 export default function Planta(props: PlantaProps) {
+  const caixa = useRef<HTMLDivElement>(null)
   return (
-    <Canvas shadows dpr={[1, 1.8]} camera={{ position: [23, 17, 29], fov: 36 }} gl={{ antialias: true }}>
-      <Cena key={props.semente + props.tipo} {...props} />
-    </Canvas>
+    <div ref={caixa} style={{ position: 'relative', width: '100%', height: '100%', overflow: 'hidden' }}>
+      <Canvas shadows dpr={[1, 1.8]} camera={{ position: [23, 17, 29], fov: 36 }} gl={{ antialias: true }}>
+        <Rotulos.Provider value={caixa}>
+          <Cena key={props.semente + props.tipo} {...props} />
+        </Rotulos.Provider>
+      </Canvas>
+    </div>
   )
 }
